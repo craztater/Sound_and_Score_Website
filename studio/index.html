@@ -47,6 +47,10 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .mkrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .mkrow b{display:block;font-size:15px}.mkrow small{color:var(--mute);font-size:13px}.mkrow .arrow{color:var(--mute)}
 .mkrule{margin:10px 0 0;font-size:13px}
+
+.matg h3{margin:0}.matage{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin:14px 0 4px}
+.matlist{list-style:none;margin:0;padding:0}.matlist li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.matlist li:last-child{border-bottom:0}
+.matg{scroll-margin-top:70px}
 </style>
 </head>
 <body>
@@ -56,7 +60,7 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .top h1{font-size:24px;flex:1}
 .top .st{font-size:12px;color:#bbb;text-align:right}
 main{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
-.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
 .tabs button svg{width:22px;height:22px}
 .tabs button[aria-current=true]{color:var(--red)}
@@ -252,6 +256,8 @@ a,.back{color:var(--red)}
   main{padding:30px 38px;max-width:1200px}
   .toast{bottom:28px}
 }
+
+@media(max-width:420px){.tabs button{font-size:10.5px;letter-spacing:-.1px}.tabs button svg{width:20px;height:20px}}
 </style>
 <script>
 {
@@ -414,7 +420,7 @@ const fullName=s=>((s.first||'')+' '+(s.last||'')).trim()||'Unnamed student';
 
 /* ---------- router ---------- */
 let tab='home',detailId=null,schedWeek=0,schedMode='grid',demandSax=false,stuFilter='active',stuQuery='',leadFilter='open';
-const TABS=[['home','Today','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],['schedule','Schedule','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5'],['students','Students','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5'],['leads','Sign-ups','M4 4h16v16H4zM4 9h16M9 14h6'],['money','Money','M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6']];
+const TABS=[['home','Today','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],['schedule','Schedule','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5'],['students','Students','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5'],['leads','Sign-ups','M4 4h16v16H4zM4 9h16M9 14h6'],['money','Money','M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],['materials','Materials','M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11']];
 function renderTabs(){
   const newLeads=Object.values(S.leads).filter(l=>l.status==='new').length;
   $('#tabs').innerHTML=TABS.map(([k,label,d])=>`<button data-tab="${k}" aria-current="${tab===k}"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${k==='leads'&&newLeads?`<b>${newLeads}</b>`:''}</span>${label}</button>`).join('');
@@ -422,7 +428,7 @@ function renderTabs(){
 function go(t){tab=t;detailId=null;try{location.hash=t}catch(e){}render();window.scrollTo(0,0)}
 function render(){renderTabs();const v=$('#view');
   if(detailId&&S.students[detailId]){v.innerHTML=viewStudent(S.students[detailId]);return}
-  v.innerHTML=({home:viewHome,schedule:viewSchedule,students:viewStudents,leads:viewLeads,money:viewMoney}[tab]||viewHome)();
+  v.innerHTML=({home:viewHome,schedule:viewSchedule,students:viewStudents,leads:viewLeads,money:viewMoney,materials:viewMaterials}[tab]||viewHome)();
 }
 
 /* ---------- views ---------- */
@@ -666,6 +672,30 @@ function ratesForm(){const st=SET();
     Object.values(S.students).forEach(st=>{if(st.rateCustom===''||st.rateCustom==null){const r=JSON.parse(JSON.stringify(st));const np=lessonPrice(r);if(np!==st.rate){r.rate=np;save(r)}}});closeSheet();toast('Rates saved')};
 }
 
+/* ---------- materials reference (built from MATERIALS_BY, so it always matches the sign-up page) ---------- */
+const MAT_AGES=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+const ageLabel=a=>a===4?'under 5':a===18?'adults':String(a);
+function ageRange(set){const ages=MAT_AGES.filter(a=>set.has(a));if(ages.length===MAT_AGES.length)return 'All ages';
+  const runs=[];ages.forEach(a=>{const r=runs[runs.length-1];if(r&&MAT_AGES.indexOf(a)===MAT_AGES.indexOf(r[1])+1)r[1]=a;else runs.push([a,a])});
+  return runs.map(([a,b])=>a===b?(b===18?'Adults':a===4?'Under 5':'Age '+a):a===4?(b+' and under'):b===18?(a+' and up'):a+' to '+b).join(', ')}
+function materialsGuide(){
+  const out=[];Object.keys(MATERIALS_BY).filter(k=>k!=='everyone').concat(['everyone']).forEach(k=>{const f=MATERIALS_BY[k];
+    const items=new Map();MAT_AGES.forEach(a=>{(typeof f==='function'?f(a):f).forEach(it=>{if(!items.has(it))items.set(it,new Set());items.get(it).add(a)})});
+    const groups=new Map();items.forEach((set,it)=>{const lab=ageRange(set);if(!groups.has(lab))groups.set(lab,[]);groups.get(lab).push(it)});
+    const order=[...groups.keys()].sort((x,y)=>x==='All ages'?-1:y==='All ages'?1:0);
+    out.push({name:k==='everyone'?'Every student':k,groups:order.map(l=>({label:l,items:groups.get(l)}))})});
+  return out}
+let matOpen=null;
+function viewMaterials(){
+  const G=materialsGuide();const act=Object.values(S.students).filter(s=>s.status==='active');
+  const who=n=>act.filter(s=>n==='Every student'||new RegExp(n.split(' ')[0],'i').test(s.instrument||'')).length;
+  return `<div class="sec"><h2>Materials</h2><button class="btn ghost sm" data-act="matAllCopy">Copy everything</button></div>
+  <p class="sub" style="margin-top:-4px">Everything I recommend, by instrument and age. This is the same list families see when they sign up.</p>
+  <div class="chips">${G.map(g=>`<button class="chip" data-act="matJump" data-n="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>
+  ${G.map(g=>{const n=who(g.name);return `<div class="card matg" id="mat-${esc(g.name.replace(/\W+/g,'-'))}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>${esc(g.name)}</h3>${n&&g.name!=='Every student'?`<span class="pill">${n} active student${n===1?'':'s'}</span>`:''}</div>
+    ${g.groups.map(x=>`<div class="matage">${esc(x.label)}</div><ul class="matlist">${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>`}).join('')}
+  <p class="sub">Want to change something? Tell Claude the instrument, ages and book, and it updates here and on the sign-up page together.</p>`;
+}
 function viewLeads(){
   if(leadFilter==='demand')return leadsHeader()+demandView();
   const L=Object.values(S.leads).filter(l=>leadFilter==='all'||(leadFilter==='open'?!['converted','declined'].includes(l.status):l.status===leadFilter)).sort((a,b)=>(b.receivedAt||'').localeCompare(a.receivedAt||''));
@@ -940,6 +970,8 @@ document.addEventListener('click',async e=>{
     const ta=$('#copyText');ta.addEventListener('input',()=>{const sl=$('#smsLink'),ml=$('#mailLink');if(sl)sl.href=`sms:${ph}?&body=${encodeURIComponent(ta.value)}`;if(ml)ml.href=`mailto:${em}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(ta.value)}`})}
   else if(a==='copyNow'){const t=$('#copyText');try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch(err){t.focus();t.select();toast('Select all and copy')}}
   else if(a==='mat'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.matHave=rec.matHave||{};if(b.checked)rec.matHave[b.dataset.item]=true;else delete rec.matHave[b.dataset.item];save(rec);return}
+  else if(a==='matJump'){const el=document.getElementById('mat-'+b.dataset.n.replace(/\W+/g,'-'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='matAllCopy'){copySheet('All materials',materialsGuide().map(g=>g.name.toUpperCase()+'\n'+g.groups.map(x=>(g.groups.length>1||x.label!=='All ages'?'  '+x.label+':\n':'')+x.items.map(i=>'  - '+i).join('\n')).join('\n')).join('\n\n'),'Copy this into Notes or anywhere you keep lists.')}
   else if(a==='matCopy'){const st=S.students[sid];const inst=String(st.instrument||'').split(/,|\/| and /).map(x=>x.trim()).map(x=>Object.keys(MATERIALS_BY).find(k=>k.toLowerCase()===x.toLowerCase())||x);const list=materialsFor(inst,st.age?String(st.age):'');
     copySheet('Materials list',`Hi! Here's what ${st.first||'your student'} will need for lessons:\n\n`+list.map(g=>g.group+':\n'+g.items.map(i=>'- '+i).join('\n')).join('\n\n')+'\n\nRenting is totally fine. Let me know if you have questions! - Taylor','Paste into a text or email.')}
   else if(a==='sm'){schedMode=b.dataset.m;try{localStorage.setItem('tab_sched_mode',schedMode)}catch(err){}render()}

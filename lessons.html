@@ -430,7 +430,7 @@
     </div>
   </fieldset>
   <div class="f" id="addrWrap"><label class="lab" for="area" id="areaLab">Full address for lessons</label><input id="area" name="area" type="text" autocomplete="street-address" placeholder="e.g. 123 Main St, Burbank 91505">
-    <p class="hint" id="areaHint" style="margin:6px 0 0">The house number and street, not just the city, so I can plan my drive. Only I see this.</p></div>
+    <p class="hint" id="areaHint" style="margin:6px 0 0">House number, street, city and zip, so I can plan my drive. Only I see this.</p></div>
   <div class="f"><label class="lab" for="message">Anything else? <span class="hint">optional</span></label><textarea id="message" name="message" placeholder="Favorite music, questions, an instrument you already own…"></textarea></div>
 
   <button id="go" type="submit">Book my free first lesson</button>
@@ -511,7 +511,8 @@ function materialsFor(instruments,ageStr){
     document.getElementById('ageLab').textContent=one('who')==='Me'?'Your age':"Student's age";
     const mh=matHTML();const mb=document.getElementById('matBox');mb.innerHTML=mh;mb.style.display=mh?'block':'none';
     const fmt=one('format');const onl=(fmt==='Online'||fmt==='Either works');const home=fmt!=='Online';
-    document.getElementById('areaLab').textContent=home?'Full address for lessons':'City (optional)';document.getElementById('area').placeholder=home?'e.g. 123 Main St, Burbank 91505':'e.g. Burbank';document.getElementById('area').autocomplete=home?'street-address':'address-level2';document.getElementById('areaHint').style.display=home?'':'none';document.getElementById('onlineWrap').style.display=onl?'':'none';document.getElementById('onlineWarn').style.display=onl?'':'none';
+    document.getElementById('areaLab').textContent=home?'Full address for lessons':'Full address (optional for online)';
+    document.getElementById('areaHint').textContent=home?'House number, street, city and zip, so I can plan my drive. Only I see this.':'Helps if you ever want to switch to in-home lessons. Only I see this.';document.getElementById('onlineWrap').style.display=onl?'':'none';document.getElementById('onlineWarn').style.display=onl?'':'none';
     const limited=[...f.querySelectorAll('[data-limit]:checked')].length>0;
     document.getElementById('advNote').style.display=(limited&&val('experience')==='Advanced')?'block':'none';
   };
@@ -530,7 +531,7 @@ function materialsFor(instruments,ageStr){
     if((one('format')==='Online'||one('format')==='Either works')&&!one('onlineAck'))return show('Please check the box in the online lessons note so we are on the same page.');
     if(!one('gear'))return show('Let me know if you have your instrument or gear yet.');
     if(!val('phone')&&!val('email'))return show('Please add a phone number or email so I can reach you.');
-    if(one('format')==='In my home'&&!/\d/.test(val('area')))return show('Please add your full street address (with the house number) for in-home lessons.');
+    if(one('format')!=='Online'&&!/\d+\s+\S+/.test(val('area')))return show('Please add your full street address (house number, street and city) so I know where lessons will be.');
     let gear=one('gear');if(f.querySelector('#onlineWrap').style.display!=='none')gear+=(one('onlineReady')?' · has camera + internet':' · camera/internet not confirmed')+(one('onlineAck')?' · OK with online quality':'');
     const body=JSON.stringify({
       id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
