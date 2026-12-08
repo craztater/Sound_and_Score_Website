@@ -159,10 +159,33 @@
   .hp { position: absolute; left: -9999px; }
   .small { font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.08em; color: var(--text-dim); margin-top: 16px; }
   .err { color: #e06a6a; font-size: 15px; margin-top: 14px; display: none; }
-  .done { display: none; max-width: 820px; padding: 56px 0; }
-  .done h2 { font-family: 'Cormorant Garamond', serif; font-size: clamp(44px, 6vw, 72px); font-weight: 300; color: var(--white); line-height: 1; margin-bottom: 16px; }
+  .done { display: none; max-width: 820px; padding: 168px 0 40px; animation: rise .6s ease both; }
+  body.sent .hero, body.sent .price, body.sent .formwrap { display: none; }
+  body.sent .done { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .done .check { width: 64px; height: 64px; margin-bottom: 28px; }
+  .done .check circle { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw .7s .1s ease forwards; }
+  .done .check path { fill: none; stroke: var(--white); stroke-width: 3; stroke-linecap: square; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s .7s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .done h2 { font-family: 'Cormorant Garamond', serif; font-size: clamp(48px, 7vw, 84px); font-weight: 300; color: var(--white); line-height: 1; margin-bottom: 20px; }
   .done h2 em { font-style: italic; color: var(--gold); }
-  .done p { color: var(--text-muted); margin-bottom: 24px; }
+  .done .lead { color: var(--text-muted); font-size: 18px; line-height: 1.7; margin-bottom: 44px; max-width: 640px; }
+  .done .lead b { color: var(--white); font-weight: 400; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-bottom: 44px; }
+  .steps > div { background: var(--surface); padding: 24px 22px; }
+  .steps .n { font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.2em; color: var(--gold); margin-bottom: 10px; }
+  .steps h3 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 400; color: var(--white); margin: 0 0 6px !important; font-size: 24px !important; }
+  .steps p { color: var(--text-muted); font-size: 14px; line-height: 1.6; margin: 0; }
+  .recap { border-top: 1px solid var(--border); padding-top: 24px; margin-bottom: 40px; }
+  .recap dl { display: grid; grid-template-columns: 160px 1fr; gap: 10px 20px; }
+  .recap dt { font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); padding-top: 3px; }
+  .recap dd { color: var(--text); margin: 0; }
+  .done .acts { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 28px; }
+  .done .acts a { font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; padding: 16px 26px; border: 1px solid var(--gold); color: var(--white); transition: background .2s; }
+  .done .acts a.pri { background: var(--gold); color: var(--black); }
+  .done .acts a:hover { background: var(--gold-glow); }
+  .done .acts a.pri:hover { background: var(--gold); opacity: .88; }
+  @media (max-width: 760px) { .done { padding-top: 120px; } .steps { grid-template-columns: 1fr; } .recap dl { grid-template-columns: 1fr; gap: 2px; } .recap dd { margin-bottom: 12px; } }
 
   /* Footer (matches index) */
   footer { padding: 60px 48px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
@@ -211,6 +234,49 @@
     .nav-cta { padding: 8px 10px; }
     .nav-logo img { height: 32px !important; }
   }
+
+  /* hero with photo */
+  .hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,0.85fr); gap: 56px; align-items: center; padding-top: 140px; }
+  .hero-txt { order: 1; } .me { order: 2; position: relative; margin: 0; }
+  .me img { width: 100%; height: auto; display: block; aspect-ratio: 3/4; object-fit: cover; object-position: center 20%; border-bottom: 2px solid var(--gold); }
+  .bubble { position: absolute; left: -28px; top: 34px; background: var(--white); color: #141414; font-family: 'Cormorant Garamond', serif; font-size: 26px; font-style: italic; padding: 10px 18px; transform: rotate(-4deg); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .bubble::after { content: ''; position: absolute; right: 22px; bottom: -11px; border: 12px solid transparent; border-top-color: var(--white); border-bottom: 0; }
+  .hero h1 { font-size: clamp(48px, 6.4vw, 96px); }
+  .hero-sub b { color: var(--white); font-weight: 400; }
+  .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 36px; }
+  .cta, .cta2 { font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; padding: 18px 28px; }
+  .cta { background: var(--gold); color: var(--black); } .cta:hover { opacity: .88; }
+  .cta2 { border: 1px solid var(--border); color: var(--text); } .cta2:hover { border-color: var(--gold); }
+  .also { margin-top: 28px; font-size: 14px; color: var(--text-dim); max-width: 460px; line-height: 1.6; }
+  /* pricing */
+  .feat { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 20px 48px; align-items: center; background: var(--surface); border-top: 2px solid var(--gold); padding: 36px 40px; max-width: 900px; margin-top: 8px; }
+  .rate b { font-family: 'Cormorant Garamond', serif; font-size: 104px; font-weight: 300; line-height: .9; color: var(--white); display: block; }
+  .rate span { font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+  .lens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .lens div { background: var(--black); padding: 16px 12px; text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 34px; color: var(--white); }
+  .lens small { display: block; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+  .feat-note { grid-column: 1 / -1; color: var(--text-muted); font-size: 15px; margin: 0; }
+  .online { max-width: 900px; margin-top: 18px; color: var(--text-muted); font-size: 15px; } .online b { color: var(--text); font-weight: 400; } .online span { color: var(--text-dim); }
+  /* transposed availability */
+  .days thead th { text-align: center; }
+  .days tbody th { white-space: nowrap; }
+  .days tbody th small { display: block; font-size: 11px; color: var(--text-dim); letter-spacing: .06em; }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: minmax(0,1fr); gap: 32px; padding-top: 96px; }
+    .me { order: 0; max-width: 420px; } .hero-txt { order: 1; }
+    .me img { aspect-ratio: 4 / 5; object-position: center 6%; }
+    .bubble { left: 10px; right: auto; top: -16px; bottom: auto; font-size: 19px; padding: 8px 14px; transform: rotate(-4deg); }
+    .bubble::after { top: auto; bottom: -11px; right: 18px; left: auto; border: 12px solid transparent; border-top-color: var(--white); border-bottom: 0; }
+    .hero-txt { padding-top: 8px; }
+    .hero h1 { font-size: clamp(44px, 12vw, 64px); }
+    .feat { grid-template-columns: minmax(0,1fr); padding: 28px 22px; }
+    .rate b { font-size: 84px; }
+    .lens div { font-size: 28px; padding: 14px 6px; }
+    .days tbody th { font-size: 11px; padding-right: 4px; letter-spacing: 0; }
+    .days thead th { font-size: 10px; letter-spacing: 0; }
+    .days label { height: 42px; }
+    .cta, .cta2 { flex: 1 1 auto; text-align: center; }
+  }
 </style>
 </head>
 <body>
@@ -234,35 +300,35 @@
 </nav>
 
 <header class="hero">
-  <div class="hero-tag">Private Lessons · Los Angeles &amp; Online</div>
-  <h1>Learn from a <em>working</em> composer.</h1>
-  <p class="hero-sub">One-on-one lessons with Taylor Bailey, CSUN jazz saxophone graduate (with honors), composer for film and games, and producer. In your home or online, and <b style="color:var(--white);font-weight:400">your first lesson is free</b>. Fill out the form and I'll reach out within a day or two.</p>
-  <div class="menu">
-    <div><h2>All levels <span>· my specialty</span></h2><p>Saxophone, jazz improvisation, music production (Ableton or any DAW), and composition.</p></div>
-    <div><h2>Beginner to intermediate</h2><p>Piano, flute, and clarinet. Great for getting started and building real skills.</p></div>
+  <figure class="me">
+    <img src="images/taylor-lessons.jpg" alt="Taylor Bailey holding his saxophone" width="900" height="1200" fetchpriority="high">
+    <figcaption class="bubble">Hi, I'm Taylor!</figcaption>
+  </figure>
+  <div class="hero-txt">
+    <div class="hero-tag">Private lessons · LA &amp; online</div>
+    <h1>Jazz sax &amp; <em>composition</em> lessons.</h1>
+    <p class="hero-sub">I come to your home, or we meet online. <b>Your first lesson is free.</b></p>
+    <div class="hero-cta"><a class="cta" href="#ft">Book my free lesson</a><a class="cta2" href="#pht">See pricing</a></div>
+    <p class="also">Also teaching piano, flute &amp; clarinet (beginner to intermediate) and music production.</p>
   </div>
 </header>
 
 <main>
-<section class="price" aria-labelledby="pht">
+<section class="price" id="pricing" aria-labelledby="pht">
   <div class="section-tag">Pricing</div>
-  <h2 class="section-title" id="pht" style="display:block">Simple monthly <em>tuition</em></h2>
-  <h2 id="ph">Pricing</h2>
-  <table>
-    <thead><tr><th></th><th>30 min</th><th>45 min</th><th>60 min</th></tr></thead>
-    <tbody>
-      <tr><td><b>In your home</b><br><span class="hint">$80 an hour</span></td><td>$40</td><td>$60</td><td>$80</td></tr>
-      <tr><td><b>Online</b><br><span class="hint">$50 an hour</span></td><td>$25</td><td>$37.50</td><td>$50</td></tr>
-      <tr><td><b>Monthly, in home</b><br><span class="hint">4 lessons</span></td><td>$160</td><td>$240</td><td>$320</td></tr>
-      <tr><td><b>Monthly, online</b><br><span class="hint">4 lessons</span></td><td>$100</td><td>$150</td><td>$200</td></tr>
-    </tbody>
-  </table>
+  <h2 class="section-title" id="pht" style="display:block">Lessons in <em>your home</em></h2>
+  <div class="feat">
+    <div class="rate"><b>$80</b><span>per hour</span></div>
+    <div class="lens"><div><small>30 min</small>$40</div><div><small>45 min</small>$60</div><div><small>60 min</small>$80</div></div>
+    <p class="feat-note">I drive to you. Same weekly day and time, billed monthly for 4 lessons.</p>
+  </div>
+  <p class="online"><b>Online:</b> $50 an hour <span>(30 min $25 · 45 min $37.50 · 60 min $50)</span></p>
   <ul>
-    <li><b>Your first lesson is free.</b> Meet me, try it out, no commitment. Monthly billing only starts if you decide to keep going.</li>
-    <li><b>Billed on the 1st of each month</b> for 4 weekly lessons, at your regular day and time.</li>
-    <li><b>Months with a 5th week:</b> if you have a makeup credit, that week is your makeup lesson. If not, it's a free week off.</li>
-    <li><b>Starting mid-month?</b> Your first month only covers the lessons left in it.</li>
-    <li><b>If I have to cancel,</b> you always get a makeup credit.</li>
+    <li><b>First lesson is free.</b> No commitment.</li>
+    <li><b>Billed on the 1st</b> for 4 weekly lessons. Starting mid-month? You only pay for what's left.</li>
+    <li><b>5th week of the month:</b> a makeup if you have a credit, otherwise a week off.</li>
+    <li><b>Cancel 24+ hours ahead</b> and you get a makeup. <b>Under 24 hours is a late cancel:</b> that lesson is forfeited, no makeup.</li>
+    <li><b>If I cancel,</b> you always get a makeup.</li>
   </ul>
 </section>
 <section class="formwrap" aria-labelledby="ft">
@@ -285,11 +351,11 @@
     <div class="f" id="stuWrap"><label class="lab" for="studentName">Student's name</label><input id="studentName" name="studentName" type="text"></div>
   </div>
   <div class="f"><label class="lab" for="studentAge" id="ageLab">Student's age</label><select id="studentAge" name="studentAge"><option value="">Choose age</option><option>Under 5</option></select>
-    <p class="hint" style="margin:6px 0 0">This helps me pick the right books and materials.</p></div>
+</div>
 
   <h3>What you want to learn</h3>
   <fieldset>
-    <legend>Pick any <span class="hint">(levels I teach are listed under each)</span></legend>
+    <legend>Pick any</legend>
     <div class="inst">
       <label class="top"><input type="checkbox" name="instruments" value="Saxophone"><span><b>Saxophone</b><small>All levels · my specialty</small></span></label>
       <label class="top"><input type="checkbox" name="instruments" value="Jazz improvisation"><span><b>Jazz improvisation</b><small>All levels · my specialty</small></span></label>
@@ -305,7 +371,7 @@
   <div class="f"><label class="lab" for="experience">Current level</label>
     <select id="experience" name="experience"><option value="">Choose one</option><option>Brand new</option><option>Beginner (under a year)</option><option>Intermediate (a few years)</option><option>Advanced</option></select></div>
   <p class="note" id="advNote">Heads up: I teach piano, flute and clarinet up to intermediate. If you're advanced on one of those, still sign up and I'll point you to someone great.</p>
-  <div class="f"><label class="lab" for="goals">What are your goals?</label><textarea id="goals" name="goals" placeholder="e.g. join the school jazz band, play songs I love, make beats in Ableton, prepare for auditions, score my short film…"></textarea></div>
+  <div class="f"><label class="lab" for="goals">What are your goals?</label><textarea id="goals" name="goals" placeholder="e.g. join jazz band, learn to improvise, write music for film…"></textarea></div>
 
   <h3>Lesson setup</h3>
   <fieldset>
@@ -316,7 +382,7 @@
       <label><input type="radio" name="lessonLength" value="60 min"> 60 min</label>
       <label><input type="radio" name="lessonLength" value="Not sure"> Not sure</label>
     </div>
-    <p class="hint" style="margin:6px 0 0">30 minutes works well for younger beginners. 45 to 60 is better for teens, adults, and production.</p>
+    <p class="hint" style="margin:6px 0 0">30 min for young beginners, 45 to 60 for teens and adults.</p>
   </fieldset>
   <fieldset>
     <legend>In person or online?</legend>
@@ -326,10 +392,10 @@
       <label><input type="radio" name="format" value="Either works"> Either works</label>
     </div>
   </fieldset>
-  <div class="warn" id="onlineWarn" style="display:none"><b>An honest note about online lessons</b>They cost less because I'm not driving to you, but they're not the same lesson. Wi-Fi drops out, laptop and phone mics squash your tone, video lags, and we can't play together in real time. For sax, piano, flute and clarinet, in person is noticeably better. Online works best for production and composition, where we're mostly sharing a screen.
+  <div class="warn" id="onlineWarn" style="display:none"><b>An honest note about online lessons</b>They cost less, but lag, Wi-Fi and laptop mics make them a lower quality lesson, and we can't play together in real time. For instruments, in person is noticeably better. Online works great for production and composition.
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" name="onlineAck" value="yes" style="width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--red)"> I understand online lesson quality depends on internet, mic and camera, and is lower than in person.</label></div>
   <fieldset>
-    <legend>Do you have what you need to start? <span class="hint">You'll need your own instrument, or a computer with a DAW for production and composition, before the first lesson.</span></legend>
+    <legend>Do you have your instrument? <span class="hint">(or a computer with a DAW, for production)</span></legend>
     <div class="opts">
       <label><input type="radio" name="gear" value="Yes, ready to go"> Yes, ready to go</label>
       <label><input type="radio" name="gear" value="Not yet, want help choosing"> Not yet, help me choose</label>
@@ -343,9 +409,9 @@
 
   <h3>When you're free</h3>
   <fieldset>
-    <legend>Tap every time that usually works <span class="hint">(even if you only pick a few, this helps me plan my week)</span></legend>
+    <legend>Tap every time that usually works</legend>
     <table class="days" aria-label="Weekly availability">
-      <thead><tr><th></th><th>Morning<br>9 to 12</th><th>Midday<br>12 to 3</th><th>After school<br>3 to 6</th><th>Evening<br>6 to 9</th></tr></thead>
+      <thead id="dayHead"></thead>
       <tbody id="dayRows"></tbody>
     </table>
   </fieldset>
@@ -363,7 +429,8 @@
       <label><input type="radio" name="contactPref" value="Email"> Email</label>
     </div>
   </fieldset>
-  <div class="f"><label class="lab" for="area">City or neighborhood</label><input id="area" name="area" type="text" autocomplete="address-level2"></div>
+  <div class="f" id="addrWrap"><label class="lab" for="area" id="areaLab">Full address for lessons</label><input id="area" name="area" type="text" autocomplete="street-address" placeholder="e.g. 123 Main St, Burbank 91505">
+    <p class="hint" id="areaHint" style="margin:6px 0 0">The house number and street, not just the city, so I can plan my drive. Only I see this.</p></div>
   <div class="f"><label class="lab" for="message">Anything else? <span class="hint">optional</span></label><textarea id="message" name="message" placeholder="Favorite music, questions, an instrument you already own…"></textarea></div>
 
   <button id="go" type="submit">Book my free first lesson</button>
@@ -372,11 +439,20 @@
 </form>
 
 </section>
-<div class="done" id="done" role="status">
-  <h2>Got it, <em>thank you.</em></h2>
-  <p>I'll reach out soon to set up your free first lesson. Talk soon.</p>
+<div class="done" id="done" role="status" aria-live="polite" tabindex="-1">
+  <svg class="check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M20 33 l8 8 l16 -17"/></svg>
+  <div class="section-tag">Sign-up received</div>
+  <h2 id="doneTitle">You're in. <em>Thank you.</em></h2>
+  <p class="lead" id="doneLead">I got your info and I'll reach out within a day or two to set up your <b>free first lesson</b>.</p>
+  <div class="steps">
+    <div><div class="n">01</div><h3>I reach out</h3><p id="stepReach">Within a day or two, by text or email.</p></div>
+    <div><div class="n">02</div><h3>We pick a time</h3><p>Based on the days you said work for you.</p></div>
+    <div><div class="n">03</div><h3>First lesson, free</h3><p>We play, talk goals, and see if it's a good fit. No pressure.</p></div>
+  </div>
+  <div class="recap" id="recap"><div class="section-tag">What you sent</div><dl id="recapList"></dl></div>
   <div class="mats" id="matDone" style="text-align:left"></div>
-  <p class="small">Taylor Bailey · 760-613-4903 · taylor@tabsoundandscore.com</p>
+  <div class="acts"><a class="pri" href="/">Back to home</a><a href="/reels">Hear my work</a></div>
+  <p class="small">Need me sooner? Text 760-613-4903 · taylor@tabsoundandscore.com</p>
 </div>
 </main>
 <footer>
@@ -399,15 +475,15 @@ const MATERIALS_BY={
     'Alto saxophone (renting to start is totally fine)',
     'Reeds, strength 2 or 2.5 (a box of 10)',
     'Neck strap, cleaning swab, and a reed case',
-    a<18?'Essential Elements for Band, Alto Sax Book 1':'Essential Elements for Band, Alto Sax Book 1 (great for adults too)'
+    'Rubank Elementary Method, Saxophone'
   ].concat(a<9?['Note: alto sax can be a big instrument for kids under 9. We will talk about whether to start now or begin with piano.']:[]),
   'Jazz improvisation':a=>['Jamey Aebersold Vol. 1, How to Play Jazz and Improvise (book + play-along)','The Real Book, Sixth Edition, in your instrument’s key (C, Bb or Eb), once you are past the basics'],
   Piano:a=>[
     'Keyboard with 88 weighted keys and a sustain pedal (a 61-key keyboard is OK for the first few months)',
-    a<=6?'Faber My First Piano Adventure, Book A':a<=10?'Faber Piano Adventures, Primer Level: Lesson Book and Theory Book':a<=17?'Faber Accelerated Piano Adventures for the Older Beginner, Lesson Book 1 and Theory Book 1':'Faber Adult Piano Adventures, All-in-One Lesson Book 1'
+    a<=5?'WunderKeys Piano for Preschoolers, Book 1':a<=6?'Faber My First Piano Adventure, Book A':a<=10?'Faber Piano Adventures, Primer Level: Lesson Book and Theory Book':a<=17?'Faber Accelerated Piano Adventures for the Older Beginner, Lesson Book 1 and Theory Book 1':'Faber Adult Piano Adventures, All-in-One Lesson Book 1'
   ],
-  Flute:a=>['Student flute (closed-hole is perfect to start, renting is fine)','Cleaning rod and a soft cloth','Essential Elements for Band, Flute Book 1'],
-  Clarinet:a=>['Bb clarinet (renting is fine)','Reeds, strength 2 or 2.5 (a box of 10)','Cork grease and a cleaning swab','Essential Elements for Band, Bb Clarinet Book 1'],
+  Flute:a=>['Student flute (closed-hole is perfect to start, renting is fine)','Cleaning rod and a soft cloth','Trevor Wye, A Beginner\'s Book for the Flute, Part 1 (or Rubank Elementary Method, Flute, I\'ll tell you which)'],
+  Clarinet:a=>['Bb clarinet (renting is fine)','Reeds, strength 2 or 2.5 (a box of 10)','Cork grease and a cleaning swab','Rubank Elementary Method, Clarinet'],
   'Music production':a=>['A Mac or Windows computer that can run a DAW','Closed-back headphones','A DAW: Ableton Live 12 Intro is plenty to start (free 30-day trial). Any DAW you already own works too.','Optional: a small MIDI keyboard (25 or 49 keys)'],
   Composition:a=>['MuseScore Studio (free notation software)','Staff paper notebook','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
 };
@@ -422,9 +498,10 @@ function materialsFor(instruments,ageStr){
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const matHTML=()=>{const list=materialsFor([...f.querySelectorAll('[name=instruments]:checked')].map(i=>i.value),ageSel.value);if(!list.length||!ageSel.value)return '';
     return '<h4>What you\'ll want before the first lesson</h4><span class="hint">Based on the instrument and age you picked. No need to buy anything until we talk, and renting is fine.</span>'+list.map(g=>`<b>${esc(g.group)}</b><ul>${g.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')};
-  const DAYS=[['Mon','Monday'],['Tue','Tuesday'],['Wed','Wednesday'],['Thu','Thursday'],['Fri','Friday'],['Sat','Saturday'],['Sun','Sunday']];
-  const SLOTS=[['morning','Morning'],['midday','Midday'],['after school','After school'],['evening','Evening']];
-  document.getElementById('dayRows').innerHTML=DAYS.map(([d,full])=>`<tr><th scope="row">${d}</th>${SLOTS.map(([v,l])=>`<td><label><input type="checkbox" name="avail" value="${d} ${v}" aria-label="${full} ${l}"></label></td>`).join('')}</tr>`).join('');
+  const DAYS=[['Sun','Sunday'],['Mon','Monday'],['Tue','Tuesday'],['Wed','Wednesday'],['Thu','Thursday'],['Fri','Friday'],['Sat','Saturday']];
+  const SLOTS=[['morning','Morning','9–12'],['midday','Midday','12–3'],['after school','After school','3–6'],['evening','Evening','6–9']];
+  document.getElementById('dayHead').innerHTML='<tr><th></th>'+DAYS.map(([d])=>`<th scope="col">${d}</th>`).join('')+'</tr>';
+  document.getElementById('dayRows').innerHTML=SLOTS.map(([v,l,t])=>`<tr><th scope="row">${l}<small>${t}</small></th>${DAYS.map(([d,full])=>`<td><label><input type="checkbox" name="avail" value="${d} ${v}" aria-label="${full} ${l}"></label></td>`).join('')}</tr>`).join('');
   const src=new URLSearchParams(location.search).get('src')||'website';
   const one=n=>(f.querySelector(`[name="${n}"]:checked`)||{}).value||'';
   const vals=n=>[...f.querySelectorAll(`[name="${n}"]:checked`)].map(i=>i.value);
@@ -433,7 +510,8 @@ function materialsFor(instruments,ageStr){
     document.getElementById('stuWrap').style.display=one('who')==='Me'?'none':'';
     document.getElementById('ageLab').textContent=one('who')==='Me'?'Your age':"Student's age";
     const mh=matHTML();const mb=document.getElementById('matBox');mb.innerHTML=mh;mb.style.display=mh?'block':'none';
-    const fmt=one('format');const onl=(fmt==='Online'||fmt==='Either works');document.getElementById('onlineWrap').style.display=onl?'':'none';document.getElementById('onlineWarn').style.display=onl?'':'none';
+    const fmt=one('format');const onl=(fmt==='Online'||fmt==='Either works');const home=fmt!=='Online';
+    document.getElementById('areaLab').textContent=home?'Full address for lessons':'City (optional)';document.getElementById('area').placeholder=home?'e.g. 123 Main St, Burbank 91505':'e.g. Burbank';document.getElementById('area').autocomplete=home?'street-address':'address-level2';document.getElementById('areaHint').style.display=home?'':'none';document.getElementById('onlineWrap').style.display=onl?'':'none';document.getElementById('onlineWarn').style.display=onl?'':'none';
     const limited=[...f.querySelectorAll('[data-limit]:checked')].length>0;
     document.getElementById('advNote').style.display=(limited&&val('experience')==='Advanced')?'block':'none';
   };
@@ -452,6 +530,7 @@ function materialsFor(instruments,ageStr){
     if((one('format')==='Online'||one('format')==='Either works')&&!one('onlineAck'))return show('Please check the box in the online lessons note so we are on the same page.');
     if(!one('gear'))return show('Let me know if you have your instrument or gear yet.');
     if(!val('phone')&&!val('email'))return show('Please add a phone number or email so I can reach you.');
+    if(one('format')==='In my home'&&!/\d/.test(val('area')))return show('Please add your full street address (with the house number) for in-home lessons.');
     let gear=one('gear');if(f.querySelector('#onlineWrap').style.display!=='none')gear+=(one('onlineReady')?' · has camera + internet':' · camera/internet not confirmed')+(one('onlineAck')?' · OK with online quality':'');
     const body=JSON.stringify({
       id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
@@ -463,10 +542,24 @@ function materialsFor(instruments,ageStr){
       const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body});
       if(!r.ok){let m='That did not go through. Please text 760-613-4903.';try{const j=await r.json();if(j.error)m=j.error+' Or text 760-613-4903.'}catch(e){}throw new Error(m)}
       const mh=matHTML();const md=document.getElementById('matDone');md.innerHTML=mh;md.style.display=mh?'block':'none';
-      f.style.display='none';document.getElementById('done').style.display='block';window.scrollTo(0,0);
+      showDone(JSON.parse(body));
     }catch(x){go.disabled=false;go.textContent='Book my free first lesson';show(x&&x.message&&!/fetch/i.test(x.message)?x.message:'That did not go through. Check your connection, or text 760-613-4903.')}
   });
 }
+
+  function showDone(d){
+    const E=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const first=(d.contactName||'').trim().split(/\s+/)[0];
+    document.getElementById('doneTitle').innerHTML=(first?"You're in, "+E(first)+'.':"You're in.")+' <em>Thank you.</em>';
+    const forWho=d.who&&d.who!=='Me'&&d.studentName?' for <b>'+E(d.studentName)+'</b>':'';
+    document.getElementById('doneLead').innerHTML='I got your sign-up'+forWho+" and I'll reach out within a day or two to set up your <b>free first lesson</b>.";
+    const how=/text/i.test(d.contactPref)?'by text':/call/i.test(d.contactPref)?'with a call':/email/i.test(d.contactPref)?'by email':'by text or email';
+    document.getElementById('stepReach').textContent='Within a day or two, '+how+'.';
+    const rows=[['Student',d.studentName&&(d.studentName+(d.studentAge?' · age '+d.studentAge:''))],['Instrument',d.instruments],['Lessons',[d.lessonLength,d.format].filter(Boolean).join(' · ')],['Availability',d.availability],['Contact',[d.phone,d.email].filter(Boolean).join(' · ')],['Address',d.area]].filter(r=>r[1]);
+    document.getElementById('recapList').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('');
+    document.getElementById('recap').style.display=rows.length?'block':'none';
+    document.body.classList.add('sent');window.scrollTo(0,0);document.getElementById('done').focus({preventScroll:true});
+  }
 
   // Mobile hamburger menu (matches index)
   (function(){
