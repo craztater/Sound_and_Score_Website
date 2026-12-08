@@ -1,5 +1,5 @@
 /* TAB Studio offline support: network first, saved copy when offline. Never caches /api. */
-const CACHE = 'tab-studio-v10';
+const CACHE = 'tab-studio-v11';
 const SHELL = ['/studio/', '/studio/index.html', '/studio/logo.png', '/studio/manifest.webmanifest', '/studio/icon-192.png', '/studio/icon-512.png', '/studio/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

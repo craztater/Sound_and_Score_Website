@@ -83,6 +83,10 @@ fieldset.kind{border:0;padding:0;margin:4px 0 10px;display:grid;gap:8px}fieldset
 fieldset.kind label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--rs,10px);padding:10px 12px;cursor:pointer}
 fieldset.kind label:has(input:checked){border-color:var(--red);background:var(--redsoft)}
 fieldset.kind input{margin-top:3px;accent-color:var(--red)}fieldset.kind b{display:block;font-size:15px}fieldset.kind small{color:var(--mute);font-size:13px}fieldset.kind i{font-style:normal;color:var(--ink)}
+
+.billbanner{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:2px solid var(--red);background:var(--redsoft);border-radius:var(--r,14px);padding:14px 16px;margin-bottom:14px}
+.billbanner b{display:block;font-size:18px;margin:2px 0}.billbanner .btn{flex:0 0 auto}
+@media(max-width:520px){.billbanner .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -509,8 +513,15 @@ function viewHome(){
   const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
   const monthCash=studs.concat(Object.values(S.students).filter(s=>s.status==='former')).flatMap(s=>s.payments||[]).filter(p=>parseLocal(p.date)>=monthStart).reduce((a,p)=>a+(+p.amount||0),0);
   const first=Object.keys(S.students).length===0;
+  const billBanner=(()=>{const k=mKey(new Date());const ms=studs.filter(s=>s.status==='active'&&isMonthly(s));
+    for(const [mk,o] of [[k,0],[addMonth(k,1),1]]){const need=ms.map(s=>({s,b:billInfo(s,mk),st:billStatus(s,mk),due:billDue(s,mk)})).filter(x=>x.b.charge>0&&x.st.key==='tosend'&&daysTo(x.due)<=BILL_LEAD&&daysTo(x.due)>=0);
+      if(!need.length)continue;const d=Math.min(...need.map(x=>daysTo(x.due)));const mo=mLabel(mk).split(' ')[0];
+      const when=d===0?'due today':d===1?'due tomorrow':`due in ${d} days`;
+      return `<div class="billbanner"><div class="grow"><div class="ftag">Billing time</div><b>Send ${esc(mo)} bills, ${when}</b><div class="sub">${need.length} still need${need.length===1?'s':''} a bill: ${esc(need.map(x=>x.s.first||fullName(x.s)).join(', '))}</div></div><button class="btn red" data-act="goBills" data-o="${o}">Send bills</button></div>`}
+    return ''})();
   return `
   ${first?`<div class="card"><h2 style="font-size:30px">Welcome to your studio</h2><p class="sub">Start by adding a student, or import the people who signed up from your flyer on the Sign-ups tab.</p><div class="acts"><button class="btn red" data-act="newStudent">Add a student</button><button class="btn ghost" data-act="tab" data-t="leads">Go to sign-ups</button></div></div>`:''}
+  ${billBanner}
   <div class="stats">
     <div class="stat"><b>${today.length}</b><span>lessons today</span></div>
     <div class="stat"><b>${studs.filter(s=>s.status==='active').length}</b><span>active students</span></div>
@@ -531,9 +542,9 @@ function viewHome(){
    ${owe.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.remaining<0?`Owes for ${-x.c.remaining} lesson${x.c.remaining<-1?'s':''}`:'Out of paid lessons, has lessons booked'}</div></div><span class="pill warn">Payment</span></div>`).join('')}
    ${(()=>{const k=mKey(new Date()),nk=addMonth(k,1);const ms=studs.filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s));const due=ms.filter(s=>(s.months||{})[k]&&!(s.months||{})[k].paid);const unset=ms.filter(s=>!(s.months||{})[k]);const nextUnset=new Date().getDate()>=20?ms.filter(s=>!(s.months||{})[nk]):[];
       const bills=[k,nk].flatMap(mk=>ms.map(s=>({s,mk,st:billStatus(s,mk),b:billInfo(s,mk)}))).filter(x=>x.b.count>0);
-      const late=bills.filter(x=>x.mk===k&&x.st.key==='late'),tosend=bills.filter(x=>(x.st.key==='tosend'||(x.st.key==='extra'&&!x.st.last))&&(x.mk===k||new Date().getDate()>=20));
-      return (late.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${late.length} late payment${late.length>1?'s':''}</b><div class="sub">${esc(late.map(x=>fullName(x.s)).join(', '))} · tap to text a reminder</div></div><span class="pill red">Late</span></div>`:'')
-      +(tosend.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${tosend.length} bill${tosend.length>1?'s':''} to send</b><div class="sub">${esc([...new Set(tosend.map(x=>mLabel(x.mk).split(' ')[0]))].join(' and '))} · ${esc(tosend.map(x=>fullName(x.s)).join(', '))}</div></div><span class="pill red">Bills</span></div>`:'')
+      const late=bills.filter(x=>x.mk===k&&x.st.key==='late'),tosend=bills.filter(x=>(x.st.key==='tosend'||(x.st.key==='extra'&&!x.st.last))&&daysTo(billDue(x.s,x.mk))<=BILL_LEAD);
+      return (late.length?`<div class="row" data-act="goBills" data-o="0" tabindex="0"><div class="grow"><b>${late.length} late payment${late.length>1?'s':''}</b><div class="sub">${esc(late.map(x=>fullName(x.s)).join(', '))} · tap to text a reminder</div></div><span class="pill red">Late</span></div>`:'')
+      +(tosend.length?`<div class="row" data-act="goBills" data-o="${tosend.some(x=>x.mk===k)?0:1}" tabindex="0"><div class="grow"><b>${tosend.length} bill${tosend.length>1?'s':''} to send</b><div class="sub">${esc([...new Set(tosend.map(x=>mLabel(x.mk).split(' ')[0]))].join(' and '))} · ${esc(tosend.map(x=>fullName(x.s)).join(', '))}</div></div><span class="pill red">Bills</span></div>`:'')
 })()}
    ${!newLeads.length&&!mk.length&&!owe.length?'<p class="empty">All caught up.</p>':''}
   </div></div></div>`;
@@ -764,6 +775,8 @@ function monthMoney(s,k){
   const balance=basePaid?Math.max(0,Math.round((total-Math.max(paidAmt,p.charge))*100)/100):total;
   return {p,extras:ex,extraAmt:ea,total,paidAmt,basePaid,balance,paid:basePaid&&balance<0.005};
 }
+const BILL_LEAD=5;/* start reminding you this many days before bills are due */
+const daysTo=d=>Math.round((startOfDay(d)-startOfDay())/864e5);
 function billDue(s,k){const first=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);const st=s.started?startOfDay(parseLocal(s.started)):null;return st&&st>first&&mKey(st)===k?st:first}
 function billStatus(s,k){/* what's going on with this student's bill for month k */
   const mm=monthMoney(s,k);if(mm.paid)return {key:'paid',label:'Paid',cls:'ok'};
@@ -1177,6 +1190,7 @@ document.addEventListener('click',async e=>{
   else if(a==='copyNow'){const t=$('#copyText');try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch(err){t.focus();t.select();toast('Select all and copy')}}
   else if(a==='mat'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.matHave=rec.matHave||{};if(b.checked)rec.matHave[b.dataset.item]=true;else delete rec.matHave[b.dataset.item];save(rec);return}
   else if(a==='useFifth'){const dt=b.dataset.d;$('#sheetBox [name=date]').value=dt.slice(0,10);$('#sheetBox [name=time]').value=dt.slice(11,16);if(sheetSubmit)sheetSubmit();return}
+  else if(a==='goBills'){billOff=+b.dataset.o||0;go('money');return}
   else if(a==='billOff'){billOff=+b.dataset.o;render();return}
   else if(a==='billSent'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.billLog=rec.billLog||{};(rec.billLog[b.dataset.k]=rec.billLog[b.dataset.k]||[]).push(new Date().toISOString());save(rec);setTimeout(closeSheet,400);return}
   else if(a==='matJump'){const el=document.getElementById('mat-'+b.dataset.n.replace(/\W+/g,'-'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
