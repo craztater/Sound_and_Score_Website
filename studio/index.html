@@ -78,6 +78,11 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 
 .wktimes .half{position:absolute;right:3px;font-size:8px;opacity:.55}
 .blk.tinyb{padding:1px 3px}.blk.tinyb b{font-size:9px;line-height:1.05}.blk.tinyb span{font-size:8.5px;line-height:1.05}
+
+fieldset.kind{border:0;padding:0;margin:4px 0 10px;display:grid;gap:8px}fieldset.kind legend{font-size:13px;margin-bottom:6px;color:var(--mute)}
+fieldset.kind label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--rs,10px);padding:10px 12px;cursor:pointer}
+fieldset.kind label:has(input:checked){border-color:var(--red);background:var(--redsoft)}
+fieldset.kind input{margin-top:3px;accent-color:var(--red)}fieldset.kind b{display:block;font-size:15px}fieldset.kind small{color:var(--mute);font-size:13px}fieldset.kind i{font-style:normal;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -444,7 +449,7 @@ function clearLessons(rec,scope){/* scope: 'm:YYYY-MM', 'upcoming', 'all'. Taken
   rec.lessons=(rec.lessons||[]).filter(keep);
   ks.forEach(k=>{const m=rec.months[k];if(!m)return;if(m.paid)m.setup=false;else delete rec.months[k]});
   return before-rec.lessons.length}
-function monthPill(s){const p=planFor(s,mKey(new Date()));return !p.regular.length?'':!p.m?'<span class="pill red">Due</span>':p.m.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>'}
+function monthPill(s){const k=mKey(new Date());const mm=monthMoney(s,k);const p=mm.p;return !mm.total?'':mm.basePaid&&mm.balance>0?'<span class="pill warn">Extra due</span>':!p.m?'<span class="pill red">Due</span>':mm.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>'}
 function migratePayments(){/* old payments recorded without a month: attach them to the month they were paid in */
   Object.values(S.students).forEach(st=>{if(!isMonthly(st))return;const un=(st.payments||[]).filter(x=>!x.monthKey&&x.date);if(!un.length)return;
     const rec=JSON.parse(JSON.stringify(st));rec.payments.forEach(x=>{if(!x.monthKey&&x.date){x.monthKey=x.date.slice(0,7);markPaid(rec,x.monthKey,x.date)}});delete rec._booked;delete rec._skipped;save(rec)})}
@@ -526,7 +531,7 @@ function viewHome(){
    ${owe.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.remaining<0?`Owes for ${-x.c.remaining} lesson${x.c.remaining<-1?'s':''}`:'Out of paid lessons, has lessons booked'}</div></div><span class="pill warn">Payment</span></div>`).join('')}
    ${(()=>{const k=mKey(new Date()),nk=addMonth(k,1);const ms=studs.filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s));const due=ms.filter(s=>(s.months||{})[k]&&!(s.months||{})[k].paid);const unset=ms.filter(s=>!(s.months||{})[k]);const nextUnset=new Date().getDate()>=20?ms.filter(s=>!(s.months||{})[nk]):[];
       const bills=[k,nk].flatMap(mk=>ms.map(s=>({s,mk,st:billStatus(s,mk),b:billInfo(s,mk)}))).filter(x=>x.b.count>0);
-      const late=bills.filter(x=>x.mk===k&&x.st.key==='late'),tosend=bills.filter(x=>x.st.key==='tosend'&&(x.mk===k||new Date().getDate()>=20));
+      const late=bills.filter(x=>x.mk===k&&x.st.key==='late'),tosend=bills.filter(x=>(x.st.key==='tosend'||(x.st.key==='extra'&&!x.st.last))&&(x.mk===k||new Date().getDate()>=20));
       return (late.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${late.length} late payment${late.length>1?'s':''}</b><div class="sub">${esc(late.map(x=>fullName(x.s)).join(', '))} · tap to text a reminder</div></div><span class="pill red">Late</span></div>`:'')
       +(tosend.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${tosend.length} bill${tosend.length>1?'s':''} to send</b><div class="sub">${esc([...new Set(tosend.map(x=>mLabel(x.mk).split(' ')[0]))].join(' and '))} · ${esc(tosend.map(x=>fullName(x.s)).join(', '))}</div></div><span class="pill red">Bills</span></div>`:'')
 })()}
@@ -593,7 +598,7 @@ function viewStudent(s){
   const fold=(title,inner,open,right='')=>`<details class="card fold" ${open?'open':''}><summary><h3>${title}</h3><span class="fr">${right}</span></summary><div class="fold-in">${inner}</div></details>`;
   /* tiles */
   const tNext=`<div class="tile"><span>Next lesson</span>${next?`<b>${esc(fmtDay(parseLocal(next.at)))}</b><small>${esc(fmtTime(parseLocal(next.at)))}${next.makeup?' · makeup':''}</small>`:'<b>None</b><small>nothing booked</small>'}<button class="btn ghost sm" data-act="newLesson" data-sid="${esc(s.id)}">Book</button></div>`;
-  const tMonth=isMonthly(s)?`<div class="tile ${p.regular.length&&!(p.m&&p.m.paid)?'hot':''}"><span>${esc(mLabel(k).split(' ')[0])}</span><b>${!p.regular.length?'No lessons':p.m&&p.m.paid?'Paid':esc(money(p.charge))+' due'}</b><small>${p.lessons} lesson${p.lessons===1?'':'s'}${p.fifth?' · 5 weeks':''}</small>${!hasSlot(s)?`<button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Set slot</button>`:p.m&&p.m.paid?`<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`}</div>`
+  const mmT=isMonthly(s)?monthMoney(s,k):null;const tMonth=isMonthly(s)?`<div class="tile ${mmT.total&&!mmT.paid?'hot':''}"><span>${esc(mLabel(k).split(' ')[0])}</span><b>${!mmT.total?'No lessons':mmT.paid?'Paid':esc(money(mmT.balance))+(mmT.basePaid?' extra due':' due')}</b><small>${p.lessons} lesson${p.lessons===1?'':'s'}${p.fifth?' · 5 weeks':''}</small>${!hasSlot(s)?`<button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Set slot</button>`:mmT.paid?`<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`}</div>`
     :`<div class="tile ${c.remaining<0?'hot':''}"><span>Prepaid</span><b>${c.remaining<0?'Owes '+(-c.remaining):c.remaining+' left'}</b><small>${c.used} used of ${c.paid}</small><button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button></div>`;
   const tMk=`<div class="tile ${c.makeupOwed?'hot':''}"><span>Makeups owed</span><b>${c.makeupOwed}</b><small>${c.makeupOwed?'need booking':'all caught up'}</small>${c.makeupOwed?`<button class="btn red sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book</button>`:''}</div>`;
   return `<button class="back" data-act="back">‹ ${esc((TABS.find(t=>t[0]===tab)||[,'Back'])[1])}</button>
@@ -650,11 +655,12 @@ function planSummary(s){
 }
 function lessonWord(l){
   if(l.status==='brk')return ['5th week, no lesson','ok'];
-  if(l.status==='done')return [l.makeup?'Makeup taken':'Taken','done'];
+  if(l.status==='done')return [l.makeup?'Makeup taken':l.extra?'Extra lesson taken':'Taken','done'];
   if(l.status==='noshow')return ['No-show (counts)','warn'];
   if(l.status==='cxl_teacher')return ['You cancelled, makeup owed','red'];
   if(l.status==='cxl_student')return l.credit?['They cancelled early, makeup owed','red']:['Late cancel (counts)','warn'];
   const past=parseLocal(l.at)<startOfDay();
+  if(l.extra&&!past)return ['Extra lesson (+'+money(l.price!=null?+l.price:0)+')',''];
   return past?['Needs marking','warn']:[l.makeup?(l.fifth?'5th week makeup':'Makeup booked'):'Booked',''];
 }
 function monthTracker(s){
@@ -662,9 +668,10 @@ function monthTracker(s){
   Object.keys(s.months||{}).forEach(k=>keys.add(k));(s.lessons||[]).forEach(l=>keys.add(l.at.slice(0,7)));
   const list=[...keys].filter(k=>k>=addMonth(now,-11)&&k<=addMonth(now,2)).sort().reverse();
   const block=k=>{const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
-    const head=!p.regular.length&&!(p.m&&p.m.paid)?'<span class="sub">no lessons</span>':!(p.m&&p.m.paid)?`<span class="pill ${k<=now?'red':''}">${esc(money(p.charge))} ${k<=now?'due':'not paid yet'}</span>`:p.m.paid?`<span class="pill ok">Paid ${esc(money(p.charge))}</span>`:`<span class="pill red">${esc(money(p.charge))} due</span>`;
+    const mm=monthMoney(s,k);
+    const head=!mm.total&&!mm.basePaid?'<span class="sub">no lessons</span>':!mm.basePaid?`<span class="pill ${k<=now?'red':''}">${esc(money(mm.total))} ${k<=now?'due':'not paid yet'}</span>`:mm.balance>0?`<span class="pill warn">${esc(money(mm.balance))} extra due</span>`:p.m.paid?`<span class="pill ok">Paid ${esc(money(p.charge))}</span>`:`<span class="pill red">${esc(money(p.charge))} due</span>`;
     const btns=[];
-    if(!(p.m&&p.m.paid)&&p.regular.length)btns.push(`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`);
+    if(!mm.paid&&mm.total)btns.push(`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`);
     if(p.m&&p.m.paid)btns.push(`<button class="btn ghost sm" data-act="unpay" data-sid="${esc(s.id)}" data-k="${k}">Undo paid</button>`);
     if(p.m&&p.m.paid&&!p.m.setup&&hasSlot(s)&&k>=now)btns.push(`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book lessons</button>`);
     if(p.m&&p.m.setup&&k>=now&&L.some(isOpen))btns.push(`<button class="btn ghost sm" data-act="undoMonth" data-sid="${esc(s.id)}" data-k="${k}">Undo booking</button>`);
@@ -687,22 +694,22 @@ function billingCard(){
   const tabs=`<div class="chips" style="margin:0 0 10px">${[-1,0,1].map(o=>`<button class="chip" data-act="billOff" data-o="${o}" aria-pressed="${billOff===o}">${esc(mLabel(addMonth(mKey(new Date()),o)).split(' ')[0])}</button>`).join('')}</div>`;
   if(!studs.length)return `<div class="card"><h3 style="font-size:24px">Bills</h3><p class="sub">No students on a monthly plan yet. On a student, set Billing to "Monthly plan" and pick a weekly day and time.</p></div>`;
   const rows=studs.map(s=>({s,b:billInfo(s,k),st:billStatus(s,k)}));
-  const expected=rows.reduce((a,x)=>a+x.b.charge,0),got=rows.filter(x=>x.st.key==='paid').reduce((a,x)=>a+x.b.charge,0);
-  const todo=rows.filter(x=>x.st.key!=='paid'&&x.b.count>0),paid=rows.filter(x=>x.st.key==='paid'),none=rows.filter(x=>x.st.key!=='paid'&&x.b.count===0);
+  const expected=rows.reduce((a,x)=>a+x.b.charge,0),got=rows.reduce((a,x)=>a+Math.min(x.b.charge,x.b.charge-x.b.balance),0);
+  const todo=rows.filter(x=>x.st.key!=='paid'&&x.b.charge>0),paid=rows.filter(x=>x.st.key==='paid'&&x.b.charge>0),none=rows.filter(x=>x.b.charge===0);
   const ago=iso=>{if(!iso)return '';const d=Math.floor((startOfDay()-startOfDay(new Date(iso)))/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
-  const order={late:0,tosend:1,sent:2};todo.sort((a,b)=>order[a.st.key]-order[b.st.key]);
-  const row=({s,b,st})=>{const ph=(s.guardianPhone||s.phone||'');
-    const what=st.key==='late'?(st.last?`Late. Last texted ${ago(st.last)}.`:'Late. No bill sent yet.'):st.key==='sent'?`Bill sent ${ago(st.last)}. Due ${esc(billDue(s,k).toLocaleDateString([], {month:'short',day:'numeric'}))}.`:'Bill not sent yet.';
+  const order={late:0,extra:1,tosend:2,sent:3};todo.sort((a,b)=>order[a.st.key]-order[b.st.key]);
+  const row=({s,b,st})=>{
+    const what=st.key==='extra'?`Month paid. ${b.extras.length} extra lesson${b.extras.length===1?'':'s'} not paid yet.`:st.key==='late'?(st.last?`Late. Last texted ${ago(st.last)}.`:'Late. No bill sent yet.'):st.key==='sent'?`Bill sent ${ago(st.last)}. Due ${esc(billDue(s,k).toLocaleDateString([], {month:'short',day:'numeric'}))}.`:'Bill not sent yet.';
     return `<div class="brow ${st.key}"><div class="grow" data-act="open" data-sid="${esc(s.id)}" tabindex="0" style="cursor:pointer"><b>${esc(fullName(s))}</b>${s.guardianName?` <span class="sub">· ${esc(s.guardianName)}</span>`:''}
-      <div class="sub">${esc(money(b.charge))} · ${b.count} lesson${b.count===1?'':'s'} · ${esc(isOnline(s)?'online':'in home')} ${esc(s.lengthMin||30)} min</div><div class="bstat ${st.key}">${what}</div></div>
-      <div class="bacts"><button class="btn ${st.key==='sent'?'ghost':'red'} sm" data-act="remind" data-sid="${esc(s.id)}" data-k="${k}">${st.key==='late'?'Text reminder':st.key==='sent'?'Text again':'Text bill'}</button><button class="btn ghost sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button></div></div>`};
+      <div class="sub">${esc(money(b.balance))}${st.key==='extra'?' extra':''} · ${b.count} lesson${b.count===1?'':'s'}${b.extras.length?' + '+b.extras.length+' extra':''} · ${esc(isOnline(s)?'online':'in home')} ${esc(s.lengthMin||30)} min</div><div class="bstat ${st.key}">${what}</div></div>
+      <div class="bacts"><button class="btn ${st.key==='sent'?'ghost':'red'} sm" data-act="remind" data-sid="${esc(s.id)}" data-k="${k}">${st.key==='late'?'Text reminder':st.key==='sent'?'Text again':st.key==='extra'?'Text for extra':'Text bill'}</button><button class="btn ghost sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button></div></div>`};
   const unbooked=studs.filter(s=>hasSlot(s)&&!(s.months||{})[k]&&k>=mKey(new Date())).length;
   return `<div class="card bills"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h3 style="font-size:24px">Bills for ${esc(mLabel(k))}</h3>
      <p class="sub" style="margin:4px 0 0"><b style="color:var(--ink)">${esc(money(got))}</b> of ${esc(money(expected))} collected · ${paid.length} paid · ${todo.length} waiting</p></div></div>
    <div class="bar" style="margin:10px 0 12px"><i style="width:${expected?(got/expected*100).toFixed(0):0}%"></i></div>
    ${tabs}
    ${todo.length?`<div class="bsec">To do</div>${todo.map(row).join('')}`:`<p class="empty" style="padding:8px 0">Everyone's paid for ${esc(mLabel(k).split(' ')[0])}. Nice.</p>`}
-   ${paid.length?`<details class="bpaid"><summary><span class="bsec" style="display:inline">Paid (${paid.length})</span></summary>${paid.map(({s,b})=>{const pm=(s.months||{})[k]||{};const pay=(s.payments||[]).find(x=>x.monthKey===k);return `<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${esc(money(pay?pay.amount:b.charge))}${pay&&pay.method?' via '+esc(pay.method):''}${pm.paidDate?' · '+esc(fmtDay(parseLocal(pm.paidDate))):''}</div></div><span class="pill ok">Paid</span></div>`}).join('')}</details>`:''}
+   ${paid.length?`<details class="bpaid"><summary><span class="bsec" style="display:inline">Paid (${paid.length})</span></summary>${paid.map(({s,b})=>{const pm=(s.months||{})[k]||{};const pay=(s.payments||[]).find(x=>x.monthKey===k);return `<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${esc(money(b.paidAmt||b.charge))}${b.extras.length?' (incl. '+b.extras.length+' extra)':''}${pay&&pay.method?' via '+esc(pay.method):''}${pm.paidDate?' · '+esc(fmtDay(parseLocal(pm.paidDate))):''}</div></div><span class="pill ok">Paid</span></div>`}).join('')}</details>`:''}
    ${none.length?`<p class="sub" style="margin:10px 0 0">No lessons that month: ${none.map(s=>esc(fullName(s.s))).join(', ')}${none.some(x=>!hasSlot(x.s))?' (set a weekly day and time on them)':''}</p>`:''}
    <p class="sub" style="margin:10px 0 0;font-size:13px">Tap Mark paid when the money comes in. That month's remaining lessons book themselves in the student's weekly slot.</p></div>
   ${fifthForecast(studs)}`;
@@ -716,15 +723,15 @@ function fifthForecast(studs){
   return `<div class="card"><h3 style="font-size:22px">5th weeks coming up</h3><p class="sub" style="margin:4px 0 2px">If they're owed a makeup, the 5th week is their makeup. Otherwise it's a week off.</p>${groups.join('')||'<p class="sub">No 5th weeks in the next few months.</p>'}</div>`;
 }
 function payMonthForm(sid,k){
-  const s=S.students[sid];const p=planFor(s,k);
-  openSheet(`<h3>Payment received</h3><p class="sub" style="margin-top:-6px">${esc(fullName(s))} · ${esc(mLabel(k))} · ${p.lessons} lessons</p>
-  <div class="two">${fld('amount','Amount ($)',p.charge,'number','min="0" step="0.01" inputmode="decimal"')}${sel('method','Method',['Zelle','Venmo','Cash','Check','Card','Other'],s.payMethod||'Zelle')}</div>
+  const s=S.students[sid];const p=planFor(s,k);const mm=monthMoney(s,k);const owe=mm.basePaid?mm.balance:mm.total;
+  openSheet(`<h3>Payment received</h3><p class="sub" style="margin-top:-6px">${esc(fullName(s))} · ${esc(mLabel(k))} · ${mm.basePaid?mm.extras.length+' extra lesson'+(mm.extras.length===1?'':'s'):p.lessons+' lessons'+(mm.extras.length?' + '+mm.extras.length+' extra':'')}</p>
+  <div class="two">${fld('amount','Amount ($)',owe,'number','min="0" step="0.01" inputmode="decimal"')}${sel('method','Method',['Zelle','Venmo','Cash','Check','Card','Other'],s.payMethod||'Zelle')}</div>
   ${fld('date','Date',localDate(),'date')}
   <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Mark paid</button></div>`);
   sheetSubmit=()=>{const f=formData();const rec=JSON.parse(JSON.stringify(s));rec.months=rec.months||{};
     const res=markPaid(rec,k,f.date);delete rec._booked;delete rec._skipped;
-    rec.payments=rec.payments||[];rec.payments=rec.payments.filter(x=>x.monthKey!==k);
-    rec.payments.push({id:uid('p'),amount:+f.amount||0,lessons:rec.months[k].lessons,date:f.date,method:f.method,note:'Monthly plan, '+mLabel(k),monthKey:k});
+    rec.payments=rec.payments||[];if(!mm.basePaid)rec.payments=rec.payments.filter(x=>x.monthKey!==k);
+    rec.payments.push({id:uid('p'),amount:+f.amount||0,lessons:rec.months[k].lessons,date:f.date,method:f.method,note:(mm.basePaid?'Extra lessons, ':'Monthly plan, ')+mLabel(k),monthKey:k});
     rec.payMethod=f.method;save(rec);closeSheet();toast(paidToast(res,k),6000)};
 }
 function copySheet(title,text,hint,extra){
@@ -744,12 +751,24 @@ function billInfo(s,k){
   if(setup){const f=L.find(l=>l.fifth);if(f){fifthDate=parseLocal(f.at);fifthKind=f.status==='brk'?'break':f.makeup?'makeup':''}}
   else if(p.fifth){fifthDate=p.fifth;fifthKind=counts(s).makeupOwed>0?'makeup':'break'}
   const started=s.started&&s.started.slice(0,7)===k&&p.regular.length<SET().perMonth?parseLocal(s.started):null;
-  return {p,dates,count:p.lessons,charge:p.charge,each:p.lessons?Math.round(p.charge/p.lessons*100)/100:lessonPrice(s),fifthDate,fifthKind,started};
+  const mm=monthMoney(s,k);
+  return {p,dates,count:p.lessons,charge:mm.total,base:p.charge,extras:mm.extras,extraAmt:mm.extraAmt,balance:mm.balance,paidAmt:mm.paidAmt,basePaid:mm.basePaid,each:p.lessons?Math.round(p.charge/p.lessons*100)/100:lessonPrice(s),fifthDate,fifthKind,started};
+}
+function extraPrice(s,min){min=+min||+s.lengthMin||30;if(s.rateCustom!==''&&s.rateCustom!=null&&!isNaN(+s.rateCustom))return Math.round(+s.rateCustom*min/(+s.lengthMin||min)*100)/100;return autoPrice(s.mode,min)}
+function extrasFor(s,k){/* extra (non-plan) lessons that count toward that month's bill */
+  return (s.lessons||[]).filter(l=>l.extra&&l.at.slice(0,7)===k&&(l.status==='scheduled'||l.status==='done'||l.status==='noshow'||(l.status==='cxl_student'&&!l.credit))).sort((a,b)=>a.at.localeCompare(b.at))}
+function monthMoney(s,k){
+  const p=planFor(s,k);const ex=extrasFor(s,k);const ea=Math.round(ex.reduce((a,l)=>a+(l.price!=null?+l.price:extraPrice(s,l.min)),0)*100)/100;
+  const total=Math.round((p.charge+ea)*100)/100;const pays=(s.payments||[]).filter(x=>x.monthKey===k);
+  let paidAmt=pays.reduce((a,x)=>a+(+x.amount||0),0);const basePaid=!!(p.m&&p.m.paid);if(basePaid&&!pays.length)paidAmt=p.charge;
+  const balance=basePaid?Math.max(0,Math.round((total-Math.max(paidAmt,p.charge))*100)/100):total;
+  return {p,extras:ex,extraAmt:ea,total,paidAmt,basePaid,balance,paid:basePaid&&balance<0.005};
 }
 function billDue(s,k){const first=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);const st=s.started?startOfDay(parseLocal(s.started)):null;return st&&st>first&&mKey(st)===k?st:first}
 function billStatus(s,k){/* what's going on with this student's bill for month k */
-  const p=planFor(s,k);if(p.m&&p.m.paid)return {key:'paid',label:'Paid',cls:'ok'};
+  const mm=monthMoney(s,k);if(mm.paid)return {key:'paid',label:'Paid',cls:'ok'};
   const sent=((s.billLog||{})[k]||[]);const last=sent[sent.length-1]||null;
+  if(mm.basePaid)return {key:'extra',label:'Extra due',cls:'warn',last,sent:sent.length};
   const now=new Date();const curK=mKey(now);
   const dueD=billDue(s,k);const grace=new Date(dueD);grace.setDate(grace.getDate()+2);
   const late=startOfDay()>=grace;
@@ -770,8 +789,12 @@ function remindText(s,k){
   const kid=s.first||fullName(s);const parent=(s.guardianName||'').trim().split(' ')[0];
   const hi=parent||kid;const whose=parent?kid+"'s":'your';
   const due=billDue(s,k).toLocaleDateString([], {month:'short',day:'numeric'});
-  const lessons=`${b.count} lesson${b.count===1?'':'s'}${b.dates.length?' ('+dateList(b.dates)+')':''}`;
-  const math=b.count>1?` That's ${b.count} × ${money(b.each)}.`:'';
+  const exN=b.extras.length,exDates=b.extras.map(l=>fmtDay(parseLocal(l.at))).join(', ');
+  const exTxt=exN?` plus ${exN} extra lesson${exN===1?'':'s'} (${exDates})`:'';
+  const lessons=`${b.count} lesson${b.count===1?'':'s'}${b.dates.length?' ('+dateList(b.dates)+')':''}${exTxt}`;
+  const n=b.count+exN;const sameP=b.extras.every(l=>Math.abs((l.price!=null?+l.price:extraPrice(s,l.min))-b.each)<0.01);
+  const math=n>1&&sameP?` That's ${n} × ${money(b.each)}.`:exN?` That's ${money(b.base)} for the month plus ${money(b.extraAmt)} for the extra${exN===1?'':'s'}.`:'';
+  if(st.key==='extra')return `Hi ${hi}! ${parent?kid+' had':'You had'} ${exN} extra lesson${exN===1?'':'s'} in ${mo} (${exDates}), so that's ${money(b.balance)} on top of the monthly ${money(b.base)}. You can Zelle ${SET().zelleTo} with the memo "${kid} ${moS} extra". Thank you! - Taylor`;
   const pro=b.started?` It's prorated since ${parent?kid:'you'} started on ${b.started.toLocaleDateString([], {month:'short',day:'numeric'})}.`:'';
   const fifth=b.fifthDate?(b.fifthKind==='makeup'?` ${fmtDay(b.fifthDate)} is a 5th week, so that's ${parent?kid+"'s":'your'} makeup lesson (no extra charge).`:b.fifthKind==='break'?` ${fmtDay(b.fifthDate)} is a 5th week, so no lesson that week.`:''):'';
   const pay=` You can Zelle ${SET().zelleTo} with the memo "${kid} ${moS}".`;
@@ -862,16 +885,21 @@ function viewMoney(){
   const sum=f=>pays.filter(f).reduce((a,x)=>a+(+x.p.amount||0),0);
   const m=sum(x=>x.d>=ms),lm=sum(x=>x.d>=lms&&x.d<ms),y=sum(x=>x.d>=ys);
   const owing=Object.values(S.students).filter(s=>!isMonthly(s)).map(s=>({s,c:counts(s)})).filter(x=>x.c.remaining<0);
-  const owedAmt=owing.reduce((a,x)=>a+(-x.c.remaining)*lessonPrice(x.s),0);
+  const curK=mKey(now);const mOwe=[];
+  Object.values(S.students).filter(isMonthly).forEach(s=>{for(let i=-6;i<=0;i++){const k=addMonth(curK,i);
+    const known=(s.months||{})[k]||(s.billLog||{})[k]||extrasFor(s,k).length||(k===curK&&s.status==='active');if(!known)continue;
+    const mm=monthMoney(s,k);if(mm.paid||mm.balance<0.005)continue;if(billDue(s,k)>startOfDay()&&!mm.basePaid)continue;
+    mOwe.push({s,k,amt:mm.balance,extra:mm.basePaid,st:billStatus(s,k)})}});
+  const owedAmt=owing.reduce((a,x)=>a+(-x.c.remaining)*lessonPrice(x.s),0)+mOwe.reduce((a,x)=>a+x.amt,0);
   const prepaid=Object.values(S.students).filter(s=>!isMonthly(s)).map(s=>({s,c:counts(s)})).filter(x=>x.c.remaining>0).reduce((a,x)=>a+x.c.remaining,0);
   const byM={};pays.filter(x=>x.d>=ys).forEach(x=>{const k=x.p.method||'Other';byM[k]=(byM[k]||0)+(+x.p.amount||0)});
   const maxM=Math.max(1,...Object.values(byM));
   return `<div class="sec"><h2>Money</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rates">Rates</button><button class="btn ghost sm" data-act="backup">Backup</button></div></div>
   ${billingCard()}
-  <div class="stats"><div class="stat"><b>${esc(money(m))}</b><span>this month</span></div><div class="stat"><b>${esc(money(lm))}</b><span>last month</span></div><div class="stat"><b>${esc(money(y))}</b><span>this year</span></div><div class="stat ${owedAmt?'hot':''}"><b>${esc(money(owedAmt))}</b><span>owed to you</span></div></div>
+  <div class="stats"><div class="stat"><b>${esc(money(m))}</b><span>this month</span></div><div class="stat"><b>${esc(money(lm))}</b><span>last month</span></div><div class="stat"><b>${esc(money(y))}</b><span>this year</span></div><a class="stat ${owedAmt?'hot':''}" href="#whoOwes" style="text-decoration:none;color:inherit"><b>${esc(money(owedAmt))}</b><span>owed to you</span></a></div>
   <div class="grid2"><div>
-  <div class="sec"><h2>Who owes</h2><span class="sub">${prepaid} prepaid lessons outstanding</span></div>
-  <div class="card">${owing.length?owing.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${-x.c.remaining} unpaid lesson${x.c.remaining<-1?'s':''}</div></div><b>${esc(money((-x.c.remaining)*lessonPrice(x.s)))}</b></div>`).join(''):'<p class="empty">Nobody owes you right now.</p>'}</div>
+  <div class="sec" id="whoOwes"><h2>Who owes you</h2><b>${esc(money(owedAmt))}</b></div>
+  <div class="card">${mOwe.map(x=>`<div class="row" style="cursor:default"><div class="grow" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0" style="cursor:pointer"><b>${esc(fullName(x.s))}</b><div class="sub">${esc(mLabel(x.k))}${x.extra?' · extra lessons':''} · ${x.st.key==='late'?'late':'due now'}</div></div><b style="margin-right:6px">${esc(money(x.amt))}</b><button class="btn red sm" data-act="remind" data-sid="${esc(x.s.id)}" data-k="${x.k}">Text</button></div>`).join('')}${owing.length?owing.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${-x.c.remaining} unpaid lesson${x.c.remaining<-1?'s':''}</div></div><b>${esc(money((-x.c.remaining)*lessonPrice(x.s)))}</b></div>`).join(''):(mOwe.length?'':'<p class="empty">Nobody owes you right now.</p>')}${prepaid?`<p class="sub" style="margin:8px 0 0">${prepaid} prepaid lesson${prepaid===1?'':'s'} not used yet (per-lesson students)</p>`:''}</div>
   <div class="sec"><h2>By method, ${now.getFullYear()}</h2></div>
   <div class="card">${Object.keys(byM).length?Object.entries(byM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${esc(money(v))}</b></div><div class="bar"><i style="width:${(v/maxM*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="empty">No payments this year.</p>'}</div>
   </div><div>
@@ -953,6 +981,16 @@ function fifthBoxHtml(s){
     ${g?`<p class="sub" style="margin:10px 0 0">After that: ${esc(fmtDay(g.d))} <button type="button" class="linkbtn" data-act="useFifth" data-d="${esc(toLocalStr(g.d))}">use this one</button></p>`:''}</div>
     <div class="orline"><span>or pick another day</span></div>`;
 }
+function kindHtml(s,makeup){
+  if(makeup)return '<label class="check"><input type="checkbox" name="makeup" checked> This is a makeup lesson (free)</label>';
+  if(!isMonthly(s))return '<label class="check"><input type="checkbox" name="makeup"> This is a makeup lesson</label><label class="check"><input type="checkbox" name="trial"> Free trial lesson (not charged)</label>';
+  const pr=money(extraPrice(s,s.lengthMin));
+  return `<fieldset class="kind"><legend>What kind of lesson? <span class="sub">(${esc(s.first||'They')} ${esc('is on a monthly plan')})</span></legend>
+    <label><input type="radio" name="kind" value="extra"><span><b>Extra lesson</b><small>Adds <i id="exPrice">${esc(pr)}</i> to that month's bill</small></span></label>
+    <label><input type="radio" name="kind" value="makeup"><span><b>Makeup</b><small>Free, uses a makeup they're owed</small></span></label>
+    <label><input type="radio" name="kind" value="plan"><span><b>One of their 4 monthly lessons</b><small>Already covered, like a lesson moved to a new day</small></span></label>
+    <label><input type="radio" name="kind" value="trial"><span><b>Free trial</b><small>Not charged</small></span></label></fieldset>`;
+}
 function lessonForm(sid,makeup){
   const studs=Object.values(S.students).filter(s=>s.status!=='former').sort((a,b)=>fullName(a).localeCompare(fullName(b)));
   if(!studs.length){toast('Add a student first');return}
@@ -963,22 +1001,25 @@ function lessonForm(sid,makeup){
   ${makeup?`<div id="fifthWrap">${fifthBoxHtml(s)}</div>`:''}
   <div class="two">${fld('date','Date',localDate(d),'date','required')}${fld('time','Time',s.regTime||'16:00','time','required')}</div>
   <div class="two">${sel('min','Length',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],s.lengthMin||30)}${makeup?'<input type="hidden" name="repeat" value="1">':sel('repeat','Repeat weekly',[[1,'Just this once'],[4,'4 weeks'],[8,'8 weeks'],[12,'12 weeks']],1)}</div>
-  <label class="check"><input type="checkbox" name="makeup" ${makeup?'checked':''}> This is a makeup lesson</label>
-  ${makeup?'':'<label class="check"><input type="checkbox" name="trial"> Free trial lesson (not charged)</label>'}
+  <div id="kindWrap">${kindHtml(s,makeup)}</div>
   ${fld('note','Note (optional)','')}
   <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn ${makeup?'ghost':'red'}" data-act="submit">${makeup?'Book this day':'Book'}</button></div>`);
   const sidSel=$('#sheetBox [name=sid]');
-  sidSel.addEventListener('change',()=>{const st=S.students[sidSel.value];if(!st)return;const w=$('#fifthWrap');if(w)w.innerHTML=fifthBoxHtml(st);
+  const minSel=$('#sheetBox [name=min]');const upPrice=()=>{const st=S.students[sidSel.value];const e=$('#exPrice');if(st&&e)e.textContent=money(extraPrice(st,minSel.value))};minSel.addEventListener('change',upPrice);
+  sidSel.addEventListener('change',()=>{const st=S.students[sidSel.value];if(!st)return;const w=$('#fifthWrap');if(w)w.innerHTML=fifthBoxHtml(st);const kw=$('#kindWrap');if(kw)kw.innerHTML=kindHtml(st,makeup);
     if(st.regTime)$('#sheetBox [name=time]').value=st.regTime;if(st.lengthMin)$('#sheetBox [name=min]').value=st.lengthMin});
   sheetSubmit=()=>{const f=formData();const st=S.students[f.sid];if(!st||!f.date||!f.time){toast('Pick a date and time');return}
+    const kr=$('#sheetBox [name=kind]:checked');if($('#sheetBox [name=kind]')&&!kr){toast('Pick what kind of lesson this is');return}
+    const kind=kr?kr.value:null;if(kind){f.makeup=kind==='makeup';f.trial=kind==='trial'}
+    const isExtra=kind==='extra';const exP=isExtra?extraPrice(st,f.min):null;
     const rec=JSON.parse(JSON.stringify(st));rec.lessons=rec.lessons||[];
     const start=parseLocal(f.date+'T'+f.time);
     /* if that day is a 5th-week break, turn the break into the makeup instead of adding a second lesson */
     const brk=rec.lessons.find(l=>l.status==='brk'&&l.at.slice(0,10)===f.date);
     if(brk&&+f.repeat===1){brk.status='scheduled';brk.makeup=!!f.makeup;brk.at=toLocalStr(start);brk.min=+f.min;if(f.note)brk.note=f.note}
     else{const pf=hasSlot(rec)?planFor(rec,f.date.slice(0,7)).fifth:null;const isFifth=!!pf&&localDate(pf)===f.date;
-      for(let i=0;i<+f.repeat;i++){const dd=new Date(start);dd.setDate(start.getDate()+7*i);rec.lessons.push({id:uid('l'),at:toLocalStr(dd),min:+f.min,status:'scheduled',makeup:!!f.makeup&&i===0,trial:!!f.trial&&i===0,note:f.note,fifth:isFifth&&i===0,month:isFifth&&i===0?f.date.slice(0,7):undefined})}}
-    save(rec);closeSheet();toast(+f.repeat>1?f.repeat+' lessons booked':(f.makeup?'Makeup booked for ':'Lesson booked for ')+start.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}))};
+      for(let i=0;i<+f.repeat;i++){const dd=new Date(start);dd.setDate(start.getDate()+7*i);rec.lessons.push({id:uid('l'),at:toLocalStr(dd),min:+f.min,status:'scheduled',makeup:!!f.makeup&&i===0,trial:!!f.trial&&i===0,extra:isExtra||undefined,price:isExtra?exP:undefined,note:f.note,fifth:isFifth&&i===0,month:isFifth&&i===0?f.date.slice(0,7):undefined})}}
+    save(rec);closeSheet();toast(+f.repeat>1?f.repeat+' lessons booked'+(isExtra?', '+money(exP)+' each added to the bill':''):(f.makeup?'Makeup booked for ':isExtra?'Extra lesson booked for ':'Lesson booked for ')+start.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})+(isExtra?'. '+money(exP)+' added to '+mLabel(f.date.slice(0,7)).split(' ')[0]+"'s bill":''),5000)};
 }
 
 function lessonActions(sid,lid){
