@@ -45,9 +45,12 @@ function same(a, b) {
 }
 async function token(env) { return hmac(env.STUDIO_PASSWORD, 'tab-studio-login-v1'); }
 async function authed(request, env) {
+  const t = await token(env);
+  const h = (request.headers.get('authorization') || '').match(/^Bearer ([a-f0-9]{64})$/);
+  if (h && same(h[1], t)) return true;                                  // phones that drop the cookie send this instead
   const c = request.headers.get('cookie') || '';
   const m = c.match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([a-f0-9]{64})'));
-  return !!m && same(m[1], await token(env));
+  return !!m && same(m[1], t);
 }
 const clean = (v, n = 500) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -83,9 +86,9 @@ export async function onRequest(context) {
       return json({ error: 'Wrong password' }, 401);
     }
     const t = await token(env);
-    return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=${t}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict` });
+    return json({ ok: true, token: t }, 200, { 'set-cookie': `${COOKIE}=${t}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax` });
   }
-  if (route === 'logout') return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+  if (route === 'logout') return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
 
   // ---- everything below needs the login cookie ----
   if (!(await authed(request, env))) return json({ error: 'Not logged in' }, 401);

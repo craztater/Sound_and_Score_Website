@@ -285,8 +285,10 @@ function applyRec(r){if(!r||!r.id)return;if(r.kind==='student')S.students[r.id]=
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({students:S.students,leads:S.leads,settings:S.settings}))}catch(e){}}
 function loadPending(){try{pending=JSON.parse(localStorage.getItem(PQ)||'{}')||{}}catch(e){pending={}}}
 function savePending(){try{localStorage.setItem(PQ,JSON.stringify(pending))}catch(e){}}
-async function api(path,opts){const r=await fetch('/api/'+path,Object.assign({credentials:'same-origin'},opts||{}));
-  if(r.status===401){showLogin();const e=new Error('auth');e.auth=true;throw e}
+const AUTH='tab_auth';const authTok=()=>{try{return localStorage.getItem(AUTH)||''}catch(e){return ''}};
+async function api(path,opts){opts=Object.assign({credentials:'same-origin'},opts||{});const t=authTok();if(t)opts.headers=Object.assign({},opts.headers||{},{authorization:'Bearer '+t});
+  const r=await fetch('/api/'+path,opts);
+  if(r.status===401){try{localStorage.removeItem(AUTH)}catch(e){}showLogin();const e=new Error('auth');e.auth=true;throw e}
   if(!r.ok){let m='Server error '+r.status;try{m=(await r.json()).error||m}catch(x){}throw new Error(m)}
   return (r.headers.get('content-type')||'').includes('json')?r.json():r}
 let flushing=false;
@@ -962,7 +964,7 @@ document.addEventListener('click',async e=>{
   else if(a==='payMonth')payMonthForm(sid,b.dataset.k);
   else if(a==='unpay'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Undo paid?';return}const k=b.dataset.k;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.payments=(rec.payments||[]).filter(x=>x.monthKey!==k);if(rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}save(rec);toast('Marked unpaid')}
   else if(a==='rates')ratesForm();
-  else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();try{localStorage.removeItem(LS)}catch(err){}S.students={};S.leads={};render();showLogin()}
+  else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();try{localStorage.removeItem(LS);localStorage.removeItem(AUTH)}catch(err){}S.students={};S.leads={};render();showLogin()}
   else if(a==='roster_unused'){const t=rosterText(b.dataset.k);copySheet('Billing sheet: '+mLabel(b.dataset.k),t,'Copy this, open your Google Sheet, tap the first empty cell under <b>Student</b> on the Billing tab, and paste. Invoices go out on the 1st automatically.')}
   else if(a==='remind'){const st=S.students[sid];const k=b.dataset.k;const t=remindText(st,k);const ph=(st.guardianPhone||st.phone||'').replace(/[^0-9+]/g,'');const em=st.guardianEmail||st.email||'';
     const subj=`${mLabel(k).split(' ')[0]} lessons for ${st.first||fullName(st)}`;
@@ -1005,7 +1007,8 @@ loadPending();render();setSync('Connecting…');
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const err=$('#loginErr');err.textContent='';
   try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
     if(!r.ok){let m='Wrong password';try{m=(await r.json()).error||m}catch(x){}err.textContent=m;return}
-    $('#pw').value='';$('#login').hidden=true;await pull();flush()}catch(x){err.textContent='Could not reach the server. Check your connection.'}});
+    try{const j=await r.json();if(j.token)localStorage.setItem(AUTH,j.token)}catch(x){}
+    $('#pw').value='';$('#login').hidden=true;if(await pull())flush();else if(!$('#login').hidden)err.textContent='Password was right, but your data would not load. Try once more.'}catch(x){err.textContent='Could not reach the server. Check your connection.'}});
 pull().then(ok=>{
   if(ok){$('#login').hidden=true;flush();return}
   const hasLocal=Object.keys(S.students).length||Object.keys(S.leads).length;
