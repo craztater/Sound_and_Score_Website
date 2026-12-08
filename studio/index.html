@@ -61,6 +61,14 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .bacts{display:flex;gap:8px;flex-wrap:wrap}.bstat{font-size:13px;margin-top:3px;color:var(--mute)}.bstat.late,.bstat.tosend{color:var(--red)}.bstat.sent{color:#e0a43a}
 .bpaid{margin-top:10px}.bpaid summary{cursor:pointer;list-style:none;padding:6px 0}.bpaid summary::-webkit-details-marker{display:none}.bpaid summary::after{content:' ▸';color:var(--mute)}.bpaid[open] summary::after{content:' ▾'}
 @media(max-width:520px){.bacts{width:100%}.bacts .btn{flex:1}}
+
+.fifthbox{border:2px solid var(--red);background:var(--redsoft);border-radius:var(--r,14px);padding:14px 16px;margin:4px 0 12px}
+.fifthbox.none{border:1px dashed var(--line);background:transparent}
+.ftag{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+.fdate{font-size:22px;font-weight:600;line-height:1.2}
+.linkbtn{background:none;border:0;color:var(--red);text-decoration:underline;padding:0 0 0 4px;font:inherit;cursor:pointer}
+.orline{display:flex;align-items:center;gap:10px;margin:4px 0 10px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -268,6 +276,16 @@ a,.back{color:var(--red)}
 }
 
 @media(max-width:420px){.tabs button{font-size:10.5px;letter-spacing:-.1px}.tabs button svg{width:20px;height:20px}}
+
+@media(max-width:699px){
+.wk{min-width:0}.wkwrap{overflow:hidden}
+.wkhead,.wkbody{grid-template-columns:28px repeat(7,minmax(0,1fr))}
+.wkhead div{padding:6px 0;font-size:10px;line-height:1.25;letter-spacing:0}.wkhead b{display:block;font-weight:500}.wkhead span{font-size:13px;color:var(--ink)}.wkhead .today span{color:var(--red)}
+.wktimes div{font-size:9px;padding:1px 3px 0 0;letter-spacing:0}
+.blk{left:1px;right:1px;padding:2px 3px;font-size:10px;line-height:1.15;border-radius:4px;gap:0}.blk span{font-size:9px}.blk .wide{display:none}
+.legend{font-size:11px}
+.sched-legend{display:none}
+}
 </style>
 <script>
 {
@@ -512,28 +530,34 @@ function viewSchedule(){
   const end=new Date(mon);end.setDate(mon.getDate()+7);
   const L=allLessons().filter(x=>x.d>=mon&&x.d<end);
   let html=`<div class="sec"><h2>Week of ${esc(mon.toLocaleDateString([], {month:'short',day:'numeric'}))}</h2><button class="btn red sm" data-act="newLesson">+ Lesson</button></div>
-  <div class="chips"><button class="chip" data-act="wk" data-d="-1" aria-label="Previous week">‹ Prev</button><button class="chip" data-act="wk" data-d="0" aria-pressed="${schedWeek===0}">This week</button><button class="chip" data-act="wk" data-d="1" aria-label="Next week">Next ›</button><span style="flex:1"></span><button class="chip" data-act="sm" data-m="grid" aria-pressed="${schedMode==='grid'}">Blocks</button><button class="chip" data-act="sm" data-m="list" aria-pressed="${schedMode==='list'}">List</button></div>`;
-  if(schedMode==='grid')return html+weekGrid(mon,L)+`<div class="legend"><span><i style="background:var(--red)"></i>Booked</span><span><i style="background:var(--purple)"></i>Makeup</span><span><i style="background:var(--line)"></i>Taken</span><span><i style="border:1.5px dashed var(--mute)"></i>Cancelled</span><span><i style="border:1.5px dashed var(--green)"></i>5th-week break</span><span>Tap a block for address and actions</span></div>`;
+  <div class="chips"><button class="chip" data-act="wk" data-d="-1" aria-label="Previous week">${innerWidth<700?'‹':'‹ Prev'}</button><button class="chip" data-act="wk" data-d="0" aria-pressed="${schedWeek===0}">This week</button><button class="chip" data-act="wk" data-d="1" aria-label="Next week">${innerWidth<700?'›':'Next ›'}</button><span style="flex:1"></span><button class="chip" data-act="sm" data-m="grid" aria-pressed="${schedMode==='grid'}">Blocks</button><button class="chip" data-act="sm" data-m="list" aria-pressed="${schedMode==='list'}">List</button></div>`;
+  if(schedMode==='grid')return html+weekGrid(mon,L)+`<div class="legend sched-legend"><span><i style="background:var(--red)"></i>Booked</span><span><i style="background:var(--purple)"></i>Makeup</span><span><i style="background:var(--line)"></i>Taken</span><span><i style="border:1.5px dashed var(--mute)"></i>Cancelled</span><span><i style="border:1.5px dashed var(--green)"></i>5th-week break</span><span>Tap a block for address and actions</span></div>`;
   for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const ds=localDate(d);const day=L.filter(x=>localDate(x.d)===ds);
     html+=`<div class="card"><h3 style="font-size:22px;margin-bottom:4px">${esc(d.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}))}${ds===localDate()?' <span class="pill red">Today</span>':''}</h3>${day.length?day.map(x=>lessonRow(x.s,x.l)).join(''):'<p class="sub" style="margin:6px 0 0">Open</p>'}</div>`}
   return html;
 }
 const HOUR_H=88;
+/* space the phone needs above and below the calendar: top bar, title, week buttons, day header, bottom tabs */
+const SCHED_CHROME=()=>{const t=document.querySelector('.top'),tb=document.querySelector('.tabs');return (t?t.offsetHeight:56)+(tb?tb.offsetHeight:64)+180};
 function weekGrid(mon,L){
   const days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
   let sh=L.length?24:12,eh=L.length?0:20;
   L.forEach(x=>{const st=x.d.getHours();const en=Math.ceil((x.d.getHours()*60+x.d.getMinutes()+(+x.l.min||30))/60);if(st<sh)sh=st;if(en>eh)eh=Math.min(24,en)});
-  sh=Math.max(0,Math.min(sh,12));eh=Math.max(eh,Math.min(24,sh+8),20);
+  const narrow=innerWidth<700;
+  if(narrow){if(!L.length){sh=14;eh=20}eh=Math.min(24,Math.max(eh,sh+4))}/* phone: only the hours you actually teach */
+  else{sh=Math.max(0,Math.min(sh,12));eh=Math.max(eh,Math.min(24,sh+8),20)}
   const hours=[];for(let h=sh;h<eh;h++)hours.push(h);
-  const lab=h=>new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'});
+  /* phone: shrink the hour height so the whole week fits on one screen with no scrolling */
+  const H=narrow?Math.max(20,Math.min(HOUR_H,Math.floor((innerHeight-SCHED_CHROME())/(eh-sh)))):HOUR_H;
+  const lab=h=>narrow?new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'}).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase()):new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'});
   const today=localDate();
   return `<div class="wkwrap"><div class="wk">
-   <div class="wkhead"><div></div>${days.map(d=>`<div class="${localDate(d)===today?'today':''}"><b>${esc(d.toLocaleDateString([], {weekday:'short'}))}</b> ${d.getDate()}</div>`).join('')}</div>
-   <div class="wkbody" style="height:${(eh-sh)*HOUR_H}px;--h:${HOUR_H}px"><div class="wktimes">${hours.map(h=>`<div style="height:${HOUR_H}px">${esc(lab(h))}</div>`).join('')}</div>
+   <div class="wkhead"><div></div>${days.map(d=>`<div class="${localDate(d)===today?'today':''}"><b>${esc(d.toLocaleDateString([], {weekday:'short'}))}</b> <span>${d.getDate()}</span></div>`).join('')}</div>
+   <div class="wkbody" style="height:${(eh-sh)*H}px;--h:${H}px"><div class="wktimes">${hours.map(h=>`<div style="height:${H}px">${esc(lab(h))}</div>`).join('')}</div>
    ${days.map(d=>{const ds=localDate(d);return `<div class="wkcol ${ds===today?'today':''}">${L.filter(x=>localDate(x.d)===ds).map(x=>{
-      const top=((x.d.getHours()-sh)*60+x.d.getMinutes())/60*HOUR_H+1;const ht=Math.max(40,(+x.l.min||30)/60*HOUR_H-3);
+      const top=((x.d.getHours()-sh)*60+x.d.getMinutes())/60*H+1;const ht=Math.max(narrow?16:40,(+x.l.min||30)/60*H-2);const tiny=narrow&&ht<28;
       const cls=x.l.status==='scheduled'?(x.l.makeup?'mk':''):(x.l.status==='done'||x.l.status==='noshow'?'done':(x.l.status==='brk'?'cx brk':'cx'));
-      return `<button class="blk ${cls}" style="top:${top}px;height:${ht}px" data-act="lesson" data-sid="${esc(x.s.id)}" data-lid="${esc(x.l.id)}" aria-label="${esc(fullName(x.s)+', '+fmtDay(x.d)+' '+fmtTime(x.d))}"><b>${esc(fullName(x.s))}</b><span>${x.l.status==='brk'?'Break week':(x.l.trial?'Free trial · ':'')+(x.l.makeup?'Makeup · ':'')+esc(fmtTime(x.d))+' · '+esc(x.s.instrument||'Lesson')}</span></button>`}).join('')}</div>`}).join('')}
+      return `<button class="blk ${cls}" style="top:${top}px;height:${ht}px" data-act="lesson" data-sid="${esc(x.s.id)}" data-lid="${esc(x.l.id)}" aria-label="${esc(fullName(x.s)+', '+fmtDay(x.d)+' '+fmtTime(x.d))}"><b>${esc(narrow?(x.s.first||fullName(x.s)):fullName(x.s))}</b>${narrow&&!tiny?`<span>${x.l.status==='brk'?'off':esc(fmtTime(x.d).replace(/\s?[AP]M/i,''))}</span>`:''}<span class="${narrow?'wide':''}">${x.l.status==='brk'?'Break week':(x.l.trial?'Free trial · ':'')+(x.l.makeup?'Makeup · ':'')+esc(fmtTime(x.d))+' · '+esc(x.s.instrument||'Lesson')}</span></button>`}).join('')}</div>`}).join('')}
    </div></div></div>`;
 }
 
@@ -889,6 +913,26 @@ function studentForm(s,fromLead){
       if(fut.length)clearSheet(rec.id,`${esc(rec.first||fullName(rec))} is now <b>${esc(rec.status)}</b>, but still has <b>${fut.length} lesson${fut.length===1?'':'s'}</b> on your calendar (next: ${esc(fmtDay(parseLocal(fut.sort((a,b)=>a.at.localeCompare(b.at))[0].at)))}). Clear them?`,'upcoming')}};
 }
 
+function nextFifths(s,n){/* the next open 5th weeks in this student's weekly slot */
+  const out=[];if(!s||!hasSlot(s))return out;const k=mKey(new Date());const today=startOfDay();
+  for(let i=0;i<8&&out.length<n;i++){const mk=addMonth(k,i);const p=planFor(s,mk);if(!p.fifth||p.fifth<today)continue;
+    const f=(s.lessons||[]).find(l=>l.at.slice(0,10)===localDate(p.fifth));
+    if(f&&f.status!=='brk')continue;/* already used for a lesson or makeup */
+    const [h,m]=s.regTime.split(':').map(Number);const d=new Date(p.fifth);d.setHours(h,m);out.push({d,brk:f||null})}
+  return out;
+}
+function fifthBoxHtml(s){
+  const F=nextFifths(s,2);
+  if(!s||!hasSlot(s))return `<div class="fifthbox none"><b>No weekly slot set</b><p class="sub" style="margin:4px 0 0">Set their weekly day and time to see their 5th weeks. Pick any day below.</p></div>`;
+  if(!F.length)return `<div class="fifthbox none"><b>No open 5th week coming up</b><p class="sub" style="margin:4px 0 0">Pick any day below.</p></div>`;
+  const [f,g]=F;
+  return `<div class="fifthbox"><div class="ftag">★ Next 5th week</div>
+    <div class="fdate">${esc(f.d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}))}</div>
+    <div class="sub" style="margin:2px 0 10px">${esc(fmtTime(f.d))}, their usual time. No extra charge, it's an off week anyway.</div>
+    <button type="button" class="btn red" data-act="useFifth" data-d="${esc(toLocalStr(f.d))}" style="width:100%">Book makeup on ${esc(f.d.toLocaleDateString([], {month:'short',day:'numeric'}))}</button>
+    ${g?`<p class="sub" style="margin:10px 0 0">After that: ${esc(fmtDay(g.d))} <button type="button" class="linkbtn" data-act="useFifth" data-d="${esc(toLocalStr(g.d))}">use this one</button></p>`:''}</div>
+    <div class="orline"><span>or pick another day</span></div>`;
+}
 function lessonForm(sid,makeup){
   const studs=Object.values(S.students).filter(s=>s.status!=='former').sort((a,b)=>fullName(a).localeCompare(fullName(b)));
   if(!studs.length){toast('Add a student first');return}
@@ -896,17 +940,25 @@ function lessonForm(sid,makeup){
   const d=new Date();d.setDate(d.getDate()+1);
   openSheet(`<h3>${makeup?'Book makeup':'Book lesson'}</h3>
   ${sel('sid','Student',studs.map(x=>[x.id,fullName(x)]),s.id)}
-  <div class="two">${fld('date','Date',localDate(d),'date','required')}${fld('time','Time','16:00','time','required')}</div>
-  <div class="two">${sel('min','Length',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],s.lengthMin||30)}${sel('repeat','Repeat weekly',[[1,'Just this once'],[4,'4 weeks'],[8,'8 weeks'],[12,'12 weeks']],1)}</div>
+  ${makeup?`<div id="fifthWrap">${fifthBoxHtml(s)}</div>`:''}
+  <div class="two">${fld('date','Date',localDate(d),'date','required')}${fld('time','Time',s.regTime||'16:00','time','required')}</div>
+  <div class="two">${sel('min','Length',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],s.lengthMin||30)}${makeup?'<input type="hidden" name="repeat" value="1">':sel('repeat','Repeat weekly',[[1,'Just this once'],[4,'4 weeks'],[8,'8 weeks'],[12,'12 weeks']],1)}</div>
   <label class="check"><input type="checkbox" name="makeup" ${makeup?'checked':''}> This is a makeup lesson</label>
-  <label class="check"><input type="checkbox" name="trial"> Free trial lesson (not charged)</label>
+  ${makeup?'':'<label class="check"><input type="checkbox" name="trial"> Free trial lesson (not charged)</label>'}
   ${fld('note','Note (optional)','')}
-  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Book</button></div>`);
+  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn ${makeup?'ghost':'red'}" data-act="submit">${makeup?'Book this day':'Book'}</button></div>`);
+  const sidSel=$('#sheetBox [name=sid]');
+  sidSel.addEventListener('change',()=>{const st=S.students[sidSel.value];if(!st)return;const w=$('#fifthWrap');if(w)w.innerHTML=fifthBoxHtml(st);
+    if(st.regTime)$('#sheetBox [name=time]').value=st.regTime;if(st.lengthMin)$('#sheetBox [name=min]').value=st.lengthMin});
   sheetSubmit=()=>{const f=formData();const st=S.students[f.sid];if(!st||!f.date||!f.time){toast('Pick a date and time');return}
     const rec=JSON.parse(JSON.stringify(st));rec.lessons=rec.lessons||[];
     const start=parseLocal(f.date+'T'+f.time);
-    for(let i=0;i<+f.repeat;i++){const dd=new Date(start);dd.setDate(start.getDate()+7*i);rec.lessons.push({id:uid('l'),at:toLocalStr(dd),min:+f.min,status:'scheduled',makeup:!!f.makeup&&i===0,trial:!!f.trial&&i===0,note:f.note})}
-    save(rec);closeSheet();toast(+f.repeat>1?f.repeat+' lessons booked':'Lesson booked')};
+    /* if that day is a 5th-week break, turn the break into the makeup instead of adding a second lesson */
+    const brk=rec.lessons.find(l=>l.status==='brk'&&l.at.slice(0,10)===f.date);
+    if(brk&&+f.repeat===1){brk.status='scheduled';brk.makeup=!!f.makeup;brk.at=toLocalStr(start);brk.min=+f.min;if(f.note)brk.note=f.note}
+    else{const pf=hasSlot(rec)?planFor(rec,f.date.slice(0,7)).fifth:null;const isFifth=!!pf&&localDate(pf)===f.date;
+      for(let i=0;i<+f.repeat;i++){const dd=new Date(start);dd.setDate(start.getDate()+7*i);rec.lessons.push({id:uid('l'),at:toLocalStr(dd),min:+f.min,status:'scheduled',makeup:!!f.makeup&&i===0,trial:!!f.trial&&i===0,note:f.note,fifth:isFifth&&i===0,month:isFifth&&i===0?f.date.slice(0,7):undefined})}}
+    save(rec);closeSheet();toast(+f.repeat>1?f.repeat+' lessons booked':(f.makeup?'Makeup booked for ':'Lesson booked for ')+start.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}))};
 }
 
 function lessonActions(sid,lid){
@@ -1063,6 +1115,7 @@ document.addEventListener('click',async e=>{
     const ta=$('#copyText');ta.addEventListener('input',()=>{const sl=$('#smsLink'),ml=$('#mailLink');if(sl)sl.href=`sms:${ph}?&body=${encodeURIComponent(ta.value)}`;if(ml)ml.href=`mailto:${em}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(ta.value)}`})}
   else if(a==='copyNow'){const t=$('#copyText');try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch(err){t.focus();t.select();toast('Select all and copy')}}
   else if(a==='mat'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.matHave=rec.matHave||{};if(b.checked)rec.matHave[b.dataset.item]=true;else delete rec.matHave[b.dataset.item];save(rec);return}
+  else if(a==='useFifth'){const dt=b.dataset.d;$('#sheetBox [name=date]').value=dt.slice(0,10);$('#sheetBox [name=time]').value=dt.slice(11,16);if(sheetSubmit)sheetSubmit();return}
   else if(a==='billOff'){billOff=+b.dataset.o;render();return}
   else if(a==='billSent'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.billLog=rec.billLog||{};(rec.billLog[b.dataset.k]=rec.billLog[b.dataset.k]||[]).push(new Date().toISOString());save(rec);setTimeout(closeSheet,400);return}
   else if(a==='matJump'){const el=document.getElementById('mat-'+b.dataset.n.replace(/\W+/g,'-'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -1097,6 +1150,7 @@ try{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h}catch(e){}
 try{const m=localStorage.getItem('tab_sched_mode');if(m)schedMode=m}catch(e){}
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');Object.values(o.students||{}).forEach(applyRec);Object.values(o.leads||{}).forEach(applyRec);if(o.settings)applyRec(o.settings)}catch(e){}
 loadPending();render();setSync('Connecting…');
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(tab==='schedule'&&!document.querySelector('#sheet.open'))render()},200)});
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const err=$('#loginErr');err.textContent='';
   try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
     if(!r.ok){let m='Wrong password';try{m=(await r.json()).error||m}catch(x){}err.textContent=m;return}
