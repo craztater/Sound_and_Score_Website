@@ -69,6 +69,15 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .linkbtn{background:none;border:0;color:var(--red);text-decoration:underline;padding:0 0 0 4px;font:inherit;cursor:pointer}
 .orline{display:flex;align-items:center;gap:10px;margin:4px 0 10px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
 .orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
+
+.sheet-x{position:sticky;top:-20px;margin:-20px -18px 6px;padding:10px 12px 4px;display:flex;justify-content:center;align-items:center;background:var(--panel);z-index:2;min-height:40px}
+.sheet-x .grab{width:40px;height:5px;border-radius:3px;background:var(--line2,#333)}
+.sheet-x .xbtn{position:absolute;right:10px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg3,#1c1c1e);color:var(--ink);font-size:16px;line-height:1;cursor:pointer}
+@media(min-width:700px){.sheet-x .grab{display:none}}
+.sheet .box{transition:transform .15s ease}
+
+.wktimes .half{position:absolute;right:3px;font-size:8px;opacity:.55}
+.blk.tinyb{padding:1px 3px}.blk.tinyb b{font-size:9px;line-height:1.05}.blk.tinyb span{font-size:8.5px;line-height:1.05}
 </style>
 </head>
 <body>
@@ -124,12 +133,12 @@ a{color:var(--red)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .wkwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);scroll-snap-type:x proximity}
 .wk{min-width:640px}
-.wkhead,.wkbody{display:grid;grid-template-columns:50px repeat(7,minmax(0,1fr))}
+.wkhead,.wkbody{display:grid;grid-template-columns:66px repeat(7,minmax(0,1fr))}
 .wkhead div{padding:8px 4px;font-size:13px;border-bottom:1px solid var(--line);text-align:center;scroll-snap-align:start}
 .wkhead .today{color:var(--red)}
 .wkbody{position:relative}
 .wktimes div{font-size:12px;color:var(--mute);text-align:right;padding:2px 6px 0 0;box-sizing:border-box;border-top:1px solid transparent}
-.wkcol{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--h))}
+.wkcol{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--h)),repeating-linear-gradient(to bottom,transparent 0 calc(var(--h)/2),rgba(255,255,255,.045) calc(var(--h)/2) calc(var(--h)/2 + 1px),transparent calc(var(--h)/2 + 1px) var(--h))}
 .wkcol.today{background-color:var(--redsoft)}
 .blk{position:absolute;left:3px;right:3px;border:0;border-radius:8px;background:var(--red);color:#fff;text-align:left;padding:4px 6px;font-size:13px;line-height:1.25;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px}
 .blk b,.blk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -549,15 +558,18 @@ function weekGrid(mon,L){
   const hours=[];for(let h=sh;h<eh;h++)hours.push(h);
   /* phone: shrink the hour height so the whole week fits on one screen with no scrolling */
   const H=narrow?Math.max(20,Math.min(HOUR_H,Math.floor((innerHeight-SCHED_CHROME())/(eh-sh)))):HOUR_H;
-  const lab=h=>narrow?new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'}).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase()):new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'});
+  const lab=h=>{const t=new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return narrow?t.replace(':00','').replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase()):t};
   const today=localDate();
   return `<div class="wkwrap"><div class="wk">
    <div class="wkhead"><div></div>${days.map(d=>`<div class="${localDate(d)===today?'today':''}"><b>${esc(d.toLocaleDateString([], {weekday:'short'}))}</b> <span>${d.getDate()}</span></div>`).join('')}</div>
-   <div class="wkbody" style="height:${(eh-sh)*H}px;--h:${H}px"><div class="wktimes">${hours.map(h=>`<div style="height:${H}px">${esc(lab(h))}</div>`).join('')}</div>
+   <div class="wkbody" style="height:${(eh-sh)*H}px;--h:${H}px"><div class="wktimes">${hours.map(h=>`<div style="height:${H}px;position:relative">${esc(lab(h))}${H>=30?`<small class="half" style="top:${H/2-6}px">:30</small>`:''}</div>`).join('')}</div>
    ${days.map(d=>{const ds=localDate(d);return `<div class="wkcol ${ds===today?'today':''}">${L.filter(x=>localDate(x.d)===ds).map(x=>{
-      const top=((x.d.getHours()-sh)*60+x.d.getMinutes())/60*H+1;const ht=Math.max(narrow?16:40,(+x.l.min||30)/60*H-2);const tiny=narrow&&ht<28;
+      const top=((x.d.getHours()-sh)*60+x.d.getMinutes())/60*H+1;const ht=Math.max(narrow?21:40,(+x.l.min||30)/60*H-2);const tiny=narrow&&ht<30;
       const cls=x.l.status==='scheduled'?(x.l.makeup?'mk':''):(x.l.status==='done'||x.l.status==='noshow'?'done':(x.l.status==='brk'?'cx brk':'cx'));
-      return `<button class="blk ${cls}" style="top:${top}px;height:${ht}px" data-act="lesson" data-sid="${esc(x.s.id)}" data-lid="${esc(x.l.id)}" aria-label="${esc(fullName(x.s)+', '+fmtDay(x.d)+' '+fmtTime(x.d))}"><b>${esc(narrow?(x.s.first||fullName(x.s)):fullName(x.s))}</b>${narrow&&!tiny?`<span>${x.l.status==='brk'?'off':esc(fmtTime(x.d).replace(/\s?[AP]M/i,''))}</span>`:''}<span class="${narrow?'wide':''}">${x.l.status==='brk'?'Break week':(x.l.trial?'Free trial · ':'')+(x.l.makeup?'Makeup · ':'')+esc(fmtTime(x.d))+' · '+esc(x.s.instrument||'Lesson')}</span></button>`}).join('')}</div>`}).join('')}
+      return `<button class="blk ${cls}${tiny?' tinyb':''}" style="top:${top}px;height:${ht}px" data-act="lesson" data-sid="${esc(x.s.id)}" data-lid="${esc(x.l.id)}" aria-label="${esc(fullName(x.s)+', '+fmtDay(x.d)+' '+fmtTime(x.d))}">${(()=>{const e=new Date(x.d.getTime()+(+x.l.min||30)*6e4);const cmp=t=>narrow?t.replace(/:00/,''):t;const t0=cmp(fmtTime(x.d).replace(/\s?[AP]M/i,'')),t1=cmp(fmtTime(e).replace(/\s?[AP]M/i,''));const ap=fmtTime(e).match(/[AP]M/i);
+        const nm=esc(narrow?(x.s.first||fullName(x.s)):fullName(x.s));const rng=x.l.status==='brk'?'off':t0+'-'+t1;
+        if(tiny)return `<b>${nm}</b><span>${esc(rng)}</span>`;
+        return narrow?`<b>${nm}</b><span>${esc(rng)}</span>`:`<b>${nm}</b><span>${x.l.status==='brk'?'Break week':(x.l.trial?'Free trial · ':'')+(x.l.makeup?'Makeup · ':'')+esc(t0+'-'+t1+(ap?' '+ap[0]:''))+' · '+esc(x.s.instrument||'Lesson')}</span>`})()}</button>`}).join('')}</div>`}).join('')}
    </div></div></div>`;
 }
 
@@ -584,7 +596,7 @@ function viewStudent(s){
   const tMonth=isMonthly(s)?`<div class="tile ${p.regular.length&&!(p.m&&p.m.paid)?'hot':''}"><span>${esc(mLabel(k).split(' ')[0])}</span><b>${!p.regular.length?'No lessons':p.m&&p.m.paid?'Paid':esc(money(p.charge))+' due'}</b><small>${p.lessons} lesson${p.lessons===1?'':'s'}${p.fifth?' · 5 weeks':''}</small>${!hasSlot(s)?`<button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Set slot</button>`:p.m&&p.m.paid?`<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`}</div>`
     :`<div class="tile ${c.remaining<0?'hot':''}"><span>Prepaid</span><b>${c.remaining<0?'Owes '+(-c.remaining):c.remaining+' left'}</b><small>${c.used} used of ${c.paid}</small><button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button></div>`;
   const tMk=`<div class="tile ${c.makeupOwed?'hot':''}"><span>Makeups owed</span><b>${c.makeupOwed}</b><small>${c.makeupOwed?'need booking':'all caught up'}</small>${c.makeupOwed?`<button class="btn red sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book</button>`:''}</div>`;
-  return `<button class="back" data-act="back">‹ Students</button>
+  return `<button class="back" data-act="back">‹ ${esc((TABS.find(t=>t[0]===tab)||[,'Back'])[1])}</button>
   <div class="card"><div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="grow"><h2 class="big">${esc(fullName(s))}</h2><div class="sub">${esc(s.instrument||'')}${s.regular?' · '+esc(s.regular):''}${s.lengthMin?' · '+esc(s.lengthMin)+' min':''}${(s.status||'active')!=='active'?' · <span class="pill warn">'+esc(s.status)+'</span>':''}</div></div><button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Edit</button></div>
    <div class="acts" style="margin-top:12px">${ph?`<a class="btn sm" href="sms:${esc(ph)}">Text</a><a class="btn ghost sm" href="tel:${esc(ph)}">Call</a>`:''}${s.address&&!isOnline(s)?`<a class="btn ghost sm" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Directions</a>`:''}</div></div>
   <div class="glance">${tNext}${tMonth}${tMk}</div>
@@ -869,8 +881,16 @@ function viewMoney(){
 }
 
 /* ---------- sheets (forms) ---------- */
-function openSheet(html){$('#sheetBox').innerHTML=html;$('#sheet').classList.add('open');const f=$('#sheetBox').querySelector('input,select,textarea');if(f)setTimeout(()=>f.focus(),50)}
-function closeSheet(){$('#sheet').classList.remove('open');$('#sheetBox').innerHTML=''}
+let sheetHist=false;
+function openSheet(html){$('#sheetBox').innerHTML='<div class="sheet-x"><span class="grab"></span><button type="button" class="xbtn" data-act="close" aria-label="Close">✕</button></div>'+html;
+  if(!$('#sheet').classList.contains('open')&&!sheetHist){try{history.pushState({sheet:1},'');sheetHist=true}catch(e){}}
+  $('#sheet').classList.add('open');$('#sheetBox').scrollTop=0;const f=$('#sheetBox').querySelector('input,select,textarea');if(f&&!matchMedia('(pointer:coarse)').matches)setTimeout(()=>f.focus(),50)}
+function closeSheet(){$('#sheet').classList.remove('open');$('#sheetBox').innerHTML='';sheetHist=false}
+addEventListener('popstate',()=>{if($('#sheet').classList.contains('open'))closeSheet();else if(detailId){detailId=null;render()}});/* phone back swipe closes the sheet */
+/* swipe the sheet down to close it */
+(()=>{let y0=null;const box=()=>$('#sheetBox');document.addEventListener('touchstart',e=>{const b=box();if(b&&b.contains(e.target)&&b.scrollTop<=0)y0=e.touches[0].clientY;else y0=null},{passive:true});
+  document.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)box().style.transform=`translateY(${dy}px)`},{passive:true});
+  document.addEventListener('touchend',e=>{if(y0==null)return;const b=box();const dy=(e.changedTouches[0].clientY-y0);b.style.transform='';y0=null;if(dy>110)closeSheet()},{passive:true})})();
 const fld=(name,label,val='',type='text',extra='')=>`<label class="f"><span>${label}</span><input name="${name}" type="${type}" value="${esc(val)}" ${extra}></label>`;
 const sel=(name,label,opts,val)=>`<label class="f"><span>${label}</span><select name="${name}">${opts.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(l)}</option>`}).join('')}</select></label>`;
 const area=(name,label,val='')=>`<label class="f"><span>${label}</span><textarea name="${name}">${esc(val)}</textarea></label>`;
@@ -1080,7 +1100,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.tab){go(b.dataset.tab);return}
   const a=b.dataset.act,sid=b.dataset.sid;
   if(a==='tab')go(b.dataset.t);
-  else if(a==='open'){closeSheet();detailId=sid;render();window.scrollTo(0,0)}
+  else if(a==='open'){closeSheet();if(!detailId){try{history.pushState({detail:1},'')}catch(err){}}detailId=sid;render();window.scrollTo(0,0)}
   else if(a==='back'){detailId=null;render()}
   else if(a==='newStudent')studentForm();
   else if(a==='editStudent')studentForm(S.students[sid]);
