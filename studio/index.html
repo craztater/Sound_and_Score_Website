@@ -51,6 +51,16 @@ details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .matg h3{margin:0}.matage{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin:14px 0 4px}
 .matlist{list-style:none;margin:0;padding:0}.matlist li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.matlist li:last-child{border-bottom:0}
 .matg{scroll-margin-top:70px}
+
+.mblock{padding:12px 0;border-bottom:1px solid var(--line)}.mblock:last-child{border-bottom:0}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.mhead b{font-size:16px}
+.ml{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}.ml span{color:var(--mute);white-space:nowrap}.ml b{font-weight:500;text-align:right}
+.ml b.done{color:var(--mute)}.ml b.red{color:var(--red)}.ml b.warn{color:#e0a43a}.ml b.ok{color:var(--green)}
+.bsec{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:6px 0 2px}
+.brow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.brow .grow{min-width:180px}
+.bacts{display:flex;gap:8px;flex-wrap:wrap}.bstat{font-size:13px;margin-top:3px;color:var(--mute)}.bstat.late,.bstat.tosend{color:var(--red)}.bstat.sent{color:#e0a43a}
+.bpaid{margin-top:10px}.bpaid summary{cursor:pointer;list-style:none;padding:6px 0}.bpaid summary::-webkit-details-marker{display:none}.bpaid summary::after{content:' ▸';color:var(--mute)}.bpaid[open] summary::after{content:' ▾'}
+@media(max-width:520px){.bacts{width:100%}.bacts .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -317,7 +327,7 @@ const STATUS={scheduled:'Scheduled',done:'Taken',noshow:'No-show',cxl_student:'S
 const SET=()=>Object.assign({inHr:80,onHr:50,perMonth:4,cancelHours:24,zelleTo:'760-613-4903'},S.settings||{});
 /* Recommended materials by instrument and age. Edit this list to match what you actually use. */
 const MATERIALS_BY={
-  everyone:['Music stand','Free metronome and tuner app (like Soundcorset or TonalEnergy)','Pencil and a folder for handouts'],
+  everyone:['Music stand','Notebook, preferably staff paper (music manuscript paper)','Free metronome and tuner app (like Soundcorset or TonalEnergy)','Pencil and a folder for handouts'],
   Saxophone:a=>[
     'Alto saxophone (renting to start is totally fine)',
     'Reeds, strength 2 or 2.5 (a box of 10)',
@@ -332,7 +342,7 @@ const MATERIALS_BY={
   Flute:a=>['Student flute (closed-hole is perfect to start, renting is fine)','Cleaning rod and a soft cloth','Trevor Wye, A Beginner\'s Book for the Flute, Part 1 (or Rubank Elementary Method, Flute, I\'ll tell you which)'],
   Clarinet:a=>['Bb clarinet (renting is fine)','Reeds, strength 2 or 2.5 (a box of 10)','Cork grease and a cleaning swab','Rubank Elementary Method, Clarinet'],
   'Music production':a=>['A Mac or Windows computer that can run a DAW','Closed-back headphones','A DAW: Ableton Live 12 Intro is plenty to start (free 30-day trial). Any DAW you already own works too.','Optional: a small MIDI keyboard (25 or 49 keys)'],
-  Composition:a=>['MuseScore Studio (free notation software)','Staff paper notebook','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
+  Composition:a=>['MuseScore Studio (free notation software)','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
 };
 function materialsFor(instruments,ageStr){
   const a=/18|adult/i.test(ageStr||'')?18:/under/i.test(ageStr||'')?4:(parseInt(ageStr)||12);
@@ -472,9 +482,11 @@ function viewHome(){
    ${mk.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.makeupOwed} makeup lesson${x.c.makeupOwed>1?'s':''} to schedule</div></div><span class="pill red">Makeup</span></div>`).join('')}
    ${owe.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.remaining<0?`Owes for ${-x.c.remaining} lesson${x.c.remaining<-1?'s':''}`:'Out of paid lessons, has lessons booked'}</div></div><span class="pill warn">Payment</span></div>`).join('')}
    ${(()=>{const k=mKey(new Date()),nk=addMonth(k,1);const ms=studs.filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s));const due=ms.filter(s=>(s.months||{})[k]&&!(s.months||{})[k].paid);const unset=ms.filter(s=>!(s.months||{})[k]);const nextUnset=new Date().getDate()>=20?ms.filter(s=>!(s.months||{})[nk]):[];
-      return (due.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${due.length} monthly payment${due.length>1?'s':''} due</b><div class="sub">${esc(due.map(fullName).join(', '))}</div></div><span class="pill red">Billing</span></div>`:'')
-      +(unset.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>Set up ${esc(mLabel(k))}</b><div class="sub">${unset.length} student${unset.length>1?'s':''} not booked yet</div></div><span class="pill warn">Billing</span></div>`:'')
-      +(nextUnset.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>Get ${esc(mLabel(nk))} ready</b><div class="sub">Book it so invoices go out on the 1st</div></div><span class="pill">Billing</span></div>`:'')})()}
+      const bills=[k,nk].flatMap(mk=>ms.map(s=>({s,mk,st:billStatus(s,mk),b:billInfo(s,mk)}))).filter(x=>x.b.count>0);
+      const late=bills.filter(x=>x.mk===k&&x.st.key==='late'),tosend=bills.filter(x=>x.st.key==='tosend'&&(x.mk===k||new Date().getDate()>=20));
+      return (late.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${late.length} late payment${late.length>1?'s':''}</b><div class="sub">${esc(late.map(x=>fullName(x.s)).join(', '))} · tap to text a reminder</div></div><span class="pill red">Late</span></div>`:'')
+      +(tosend.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${tosend.length} bill${tosend.length>1?'s':''} to send</b><div class="sub">${esc([...new Set(tosend.map(x=>mLabel(x.mk).split(' ')[0]))].join(' and '))} · ${esc(tosend.map(x=>fullName(x.s)).join(', '))}</div></div><span class="pill red">Bills</span></div>`:'')
+})()}
    ${!newLeads.length&&!mk.length&&!owe.length?'<p class="empty">All caught up.</p>':''}
   </div></div></div>`;
 }
@@ -584,21 +596,31 @@ function planSummary(s){
   const st=!p.m?'<span class="pill">Not set up</span>':p.m.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>';
   return `<p class="sub" style="margin:10px 0 0"><b>${esc(mLabel(k))}:</b> ${esc(money(p.charge))} for ${p.lessons} lesson${p.lessons===1?'':'s'} ${st}${p.fifth?` · 5th week ${esc(fmtDay(p.fifth))}`:''}</p>`;
 }
+function lessonWord(l){
+  if(l.status==='brk')return ['5th week, no lesson','ok'];
+  if(l.status==='done')return [l.makeup?'Makeup taken':'Taken','done'];
+  if(l.status==='noshow')return ['No-show (counts)','warn'];
+  if(l.status==='cxl_teacher')return ['You cancelled, makeup owed','red'];
+  if(l.status==='cxl_student')return l.credit?['They cancelled early, makeup owed','red']:['Late cancel (counts)','warn'];
+  const past=parseLocal(l.at)<startOfDay();
+  return past?['Needs marking','warn']:[l.makeup?(l.fifth?'5th week makeup':'Makeup booked'):'Booked',''];
+}
 function monthTracker(s){
   const now=mKey(new Date());const keys=new Set([now,addMonth(now,1)]);
   Object.keys(s.months||{}).forEach(k=>keys.add(k));(s.lessons||[]).forEach(l=>keys.add(l.at.slice(0,7)));
   const list=[...keys].filter(k=>k>=addMonth(now,-11)&&k<=addMonth(now,2)).sort().reverse();
-  const row=k=>{const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
-    const dot=l=>{const c=l.status==='done'?'d':l.status==='noshow'?'d':l.status==='brk'?'b':(l.status.startsWith('cxl')?(l.credit?'c':'x'):'');return `<i class="${c} ${l.makeup?'m':''} ${l.fifth?'f':''}" title="${esc(fmtDay(parseLocal(l.at))+': '+(l.status==='brk'?'Break week':(l.makeup?'Makeup, ':'')+STATUS[l.status]))}"></i>`};
-    const f=fifthLesson(s,k);
-    const fifthTxt=p.fifth?(f?(f.status==='brk'?'<span class="pill ok">5th: break</span>':f.makeup?'<span class="pill red">5th: makeup</span>':'<span class="pill">5th: lesson</span>'):'<span class="pill">5 weeks</span>'):'';
-    const undo=p.m&&p.m.setup&&k>=now&&L.some(isOpen)?`<button class="btn ghost sm" data-act="undoMonth" data-sid="${esc(s.id)}" data-k="${k}" title="Remove this month's booked lessons">Undo setup</button>`:'';
-    const book=p.m&&p.m.paid&&!p.m.setup&&hasSlot(s)&&k>=now?`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book</button>`:'';
-    const pay=(!p.m?(k>=now?`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Set up</button>`:'<span class="sub">no plan</span>'):p.m.paid?`<button class="btn ghost sm" data-act="unpay" data-sid="${esc(s.id)}" data-k="${k}" title="Tap to undo">Paid ✓</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">${esc(money(p.charge))} due</button>`)+book+undo;
-    return `<div class="mt"><b>${esc(mShort(k))}<small style="display:block;font-weight:400;color:var(--mute);font-size:12px">${k.slice(0,4)}</small></b><div><div class="dots">${L.map(dot).join('')||'<span class="sub">no lessons</span>'}</div><div style="margin-top:4px">${fifthTxt}</div></div>${pay}</div>`};
-  return `<div><p class="sub" style="margin:0 0 6px">${hasSlot(s)?esc(s.regular)+' · ':''}${esc(money(lessonPrice(s)*SET().perMonth))} on the 1st for ${SET().perMonth} lessons</p>
-   <div class="legend" style="margin:4px 0"><span><i style="background:var(--ink);border-radius:50%"></i>Taken</span><span><i style="border:2px solid var(--ink);border-radius:50%"></i>Booked</span><span><i style="background:var(--redsoft);border:2px solid var(--red);border-radius:50%"></i>Cancelled, credit</span><span><i style="border:2px dashed var(--green);border-radius:50%"></i>Break</span><span>Red ring = 5th week</span></div>
-   ${list.map(row).join('')}</div>`;
+  const block=k=>{const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
+    const head=!p.m?(k>=now?`<span class="pill">Not booked</span>`:'<span class="sub">no plan</span>'):p.m.paid?`<span class="pill ok">Paid ${esc(money(p.charge))}</span>`:`<span class="pill red">${esc(money(p.charge))} due</span>`;
+    const btns=[];
+    if(!p.m&&k>=now&&hasSlot(s))btns.push(`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book ${esc(mShort(k))}</button>`);
+    if(p.m&&!p.m.paid)btns.push(`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`);
+    if(p.m&&p.m.paid)btns.push(`<button class="btn ghost sm" data-act="unpay" data-sid="${esc(s.id)}" data-k="${k}">Undo paid</button>`);
+    if(p.m&&p.m.paid&&!p.m.setup&&hasSlot(s)&&k>=now)btns.push(`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book lessons</button>`);
+    if(p.m&&p.m.setup&&k>=now&&L.some(isOpen))btns.push(`<button class="btn ghost sm" data-act="undoMonth" data-sid="${esc(s.id)}" data-k="${k}">Undo booking</button>`);
+    const rows=L.length?L.map(l=>{const [w,c]=lessonWord(l);return `<div class="ml"><span>${esc(fmtDay(parseLocal(l.at)))}</span><b class="${c}">${esc(w)}</b></div>`}).join('')+(!p.m&&p.regular.length?`<p class="sub" style="margin:4px 0">Rest of the month not booked yet.</p>`:'')
+      :(p.regular.length?`<p class="sub" style="margin:4px 0">Not booked yet. Would be ${esc(p.regular.map(d=>d.getDate()).join(', '))}${p.fifth?' + 5th week '+p.fifth.getDate():''}.</p>`:'<p class="sub" style="margin:4px 0">No lessons.</p>');
+    return `<div class="mblock"><div class="mhead"><b>${esc(mLabel(k))}</b>${head}</div>${rows}${btns.length?`<div class="acts" style="margin-top:8px">${btns.join('')}</div>`:''}</div>`};
+  return `<div><p class="sub" style="margin:0 0 6px">${hasSlot(s)?esc(s.regular)+' · ':''}${esc(money(lessonPrice(s)*SET().perMonth))} on the 1st for ${SET().perMonth} lessons</p>${list.map(block).join('')}</div>`;
 }
 function creditCard(s){
   const led=creditLedger(s);const c=counts(s);
@@ -607,26 +629,41 @@ function creditCard(s){
   ${led.slice().reverse().map(({c:cr,m})=>`<div class="row" style="cursor:default"><div class="grow">${cr?`<b>${esc(fmtDay(parseLocal(cr.at)))}</b> <span class="sub">${cr.status==='cxl_teacher'?'I cancelled':'Student cancelled'}</span>`:'<b>Extra makeup</b> <span class="sub">(no credit matched)</span>'}<div class="sub">${m?(m.status==='scheduled'?'Makeup booked '+esc(fmtDay(parseLocal(m.at))):'Made up '+esc(fmtDay(parseLocal(m.at))))+(m.fifth?' (5th week)':''):'Not made up yet'}</div></div><span class="pill ${!m?'red':m.status==='scheduled'?'warn':'ok'}">${!m?'Open':m.status==='scheduled'?'Booked':'Used'}</span></div>`).join('')}
   ${c.makeupOwed?`<div class="acts"><button class="btn sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book a makeup</button></div>`:''}</div>`;
 }
+let billOff=0;
 function billingCard(){
-  const k=mKey(new Date()),nk=addMonth(k,1);
+  const k=addMonth(mKey(new Date()),billOff);
   const studs=Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)).sort((a,b)=>fullName(a).localeCompare(fullName(b)));
-  if(!studs.length)return `<div class="card"><h3 style="font-size:24px">Monthly billing</h3><p class="sub">No students on a monthly plan yet. Set Billing to "Monthly plan" and pick a weekly day and time on a student.</p></div>`;
-  const rows=studs.map(s=>({s,p:planFor(s,k)}));
-  const expected=rows.reduce((a,x)=>a+x.p.charge,0),got=rows.filter(x=>x.p.m&&x.p.m.paid).reduce((a,x)=>a+x.p.charge,0);
-  const needK=studs.filter(s=>hasSlot(s)&&!(s.months||{})[k]).length,needNK=studs.filter(s=>hasSlot(s)&&!(s.months||{})[nk]).length;
-  const noSlot=studs.filter(s=>!hasSlot(s));
-  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h3 style="font-size:24px">${esc(mLabel(k))} billing</h3><p class="sub" style="margin:4px 0 0">${esc(money(got))} of ${esc(money(expected))} collected</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${needK?`<button class="btn red sm" data-act="setupAll" data-k="${k}">Set up ${esc(mShort(k))} (${needK})</button>`:''}${needNK?`<button class="btn ghost sm" data-act="setupAll" data-k="${nk}">Set up ${esc(mShort(nk))} (${needNK})</button>`:''}</div></div>
-  <div class="bar" style="margin:10px 0 4px"><i style="width:${expected?(got/expected*100).toFixed(0):0}%"></i></div>
-  ${rows.map(({s,p})=>`<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${p.lessons} lesson${p.lessons===1?'':'s'} · ${esc(isOnline(s)?'online':'in person')} ${esc(s.lengthMin)} min${p.fifth?' · 5 weeks':''}</div></div>${!p.m?'<span class="pill">Not set up</span>':p.m.paid?'<span class="pill ok">Paid</span>':`<button class="btn ghost sm" data-act="remind" data-sid="${esc(s.id)}" data-k="${k}">Send bill</button><button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">${esc(money(p.charge))}</button>`}</div>`).join('')}
-  ${noSlot.length?`<p class="sub" style="margin-bottom:0">Needs a weekly day and time first: ${noSlot.map(s=>esc(fullName(s))).join(', ')}</p>`:''}</div>
+  const tabs=`<div class="chips" style="margin:0 0 10px">${[-1,0,1].map(o=>`<button class="chip" data-act="billOff" data-o="${o}" aria-pressed="${billOff===o}">${esc(mLabel(addMonth(mKey(new Date()),o)).split(' ')[0])}</button>`).join('')}</div>`;
+  if(!studs.length)return `<div class="card"><h3 style="font-size:24px">Bills</h3><p class="sub">No students on a monthly plan yet. On a student, set Billing to "Monthly plan" and pick a weekly day and time.</p></div>`;
+  const rows=studs.map(s=>({s,b:billInfo(s,k),st:billStatus(s,k)}));
+  const expected=rows.reduce((a,x)=>a+x.b.charge,0),got=rows.filter(x=>x.st.key==='paid').reduce((a,x)=>a+x.b.charge,0);
+  const todo=rows.filter(x=>x.st.key!=='paid'&&x.b.count>0),paid=rows.filter(x=>x.st.key==='paid'),none=rows.filter(x=>x.st.key!=='paid'&&x.b.count===0);
+  const ago=iso=>{if(!iso)return '';const d=Math.floor((startOfDay()-startOfDay(new Date(iso)))/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+  const order={late:0,tosend:1,sent:2};todo.sort((a,b)=>order[a.st.key]-order[b.st.key]);
+  const row=({s,b,st})=>{const ph=(s.guardianPhone||s.phone||'');
+    const what=st.key==='late'?(st.last?`Late. Last texted ${ago(st.last)}.`:'Late. No bill sent yet.'):st.key==='sent'?`Bill sent ${ago(st.last)}. Due ${esc(billDue(s,k).toLocaleDateString([], {month:'short',day:'numeric'}))}.`:'Bill not sent yet.';
+    return `<div class="brow ${st.key}"><div class="grow" data-act="open" data-sid="${esc(s.id)}" tabindex="0" style="cursor:pointer"><b>${esc(fullName(s))}</b>${s.guardianName?` <span class="sub">· ${esc(s.guardianName)}</span>`:''}
+      <div class="sub">${esc(money(b.charge))} · ${b.count} lesson${b.count===1?'':'s'} · ${esc(isOnline(s)?'online':'in home')} ${esc(s.lengthMin||30)} min</div><div class="bstat ${st.key}">${what}</div></div>
+      <div class="bacts"><button class="btn ${st.key==='sent'?'ghost':'red'} sm" data-act="remind" data-sid="${esc(s.id)}" data-k="${k}">${st.key==='late'?'Text reminder':st.key==='sent'?'Text again':'Text bill'}</button><button class="btn ghost sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button></div></div>`};
+  const unbooked=studs.filter(s=>hasSlot(s)&&!(s.months||{})[k]&&k>=mKey(new Date())).length;
+  return `<div class="card bills"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h3 style="font-size:24px">Bills for ${esc(mLabel(k))}</h3>
+     <p class="sub" style="margin:4px 0 0"><b style="color:var(--ink)">${esc(money(got))}</b> of ${esc(money(expected))} collected · ${paid.length} paid · ${todo.length} waiting</p></div></div>
+   <div class="bar" style="margin:10px 0 12px"><i style="width:${expected?(got/expected*100).toFixed(0):0}%"></i></div>
+   ${tabs}
+   ${todo.length?`<div class="bsec">To do</div>${todo.map(row).join('')}`:`<p class="empty" style="padding:8px 0">Everyone's paid for ${esc(mLabel(k).split(' ')[0])}. Nice.</p>`}
+   ${paid.length?`<details class="bpaid"><summary><span class="bsec" style="display:inline">Paid (${paid.length})</span></summary>${paid.map(({s,b})=>{const pm=(s.months||{})[k]||{};const pay=(s.payments||[]).find(x=>x.monthKey===k);return `<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${esc(money(pay?pay.amount:b.charge))}${pay&&pay.method?' via '+esc(pay.method):''}${pm.paidDate?' · '+esc(fmtDay(parseLocal(pm.paidDate))):''}</div></div><span class="pill ok">Paid</span></div>`}).join('')}</details>`:''}
+   ${none.length?`<p class="sub" style="margin:10px 0 0">No lessons that month: ${none.map(s=>esc(fullName(s.s))).join(', ')}${none.some(x=>!hasSlot(x.s))?' (set a weekly day and time on them)':''}</p>`:''}
+   ${unbooked?`<div class="acts" style="margin-top:10px"><button class="btn ghost sm" data-act="setupAll" data-k="${k}">Put ${esc(mShort(k))} lessons on the calendar (${unbooked})</button></div>`:''}
+   <p class="sub" style="margin:10px 0 0;font-size:13px">Marking a month paid books that month's lessons automatically.</p></div>
   ${fifthForecast(studs)}`;
 }
 function fifthForecast(studs){
-  const k=mKey(new Date());const out=[];
-  for(let i=0;i<4;i++){const mk=addMonth(k,i);studs.filter(hasSlot).forEach(s=>{const p=planFor(s,mk);if(!p.fifth||p.fifth<startOfDay())return;const f=fifthLesson(s,mk);const c=counts(s);
-    const verdict=f?(f.status==='brk'?['Break','ok']:['Makeup','red']):(c.makeupOwed>0?['Makeup (if credit still open)','red']:['Break unless a credit comes up','']);
-    out.push(`<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="when" style="width:70px">${esc(mShort(mk))}<small>${esc(fmtDay(p.fifth))}</small></div><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${c.makeupOwed} open credit${c.makeupOwed===1?'':'s'}</div></div><span class="pill ${verdict[1]}">${esc(verdict[0])}</span></div>`)})}
-  return `<div class="card"><h3 style="font-size:22px">Fifth weeks coming up</h3><p class="sub" style="margin:4px 0 6px">Students with a credit get a makeup that week. Everyone else gets a break.</p>${out.join('')||'<p class="sub">No fifth weeks in the next few months.</p>'}</div>`;
+  const k=mKey(new Date());const groups=[];
+  for(let i=0;i<4;i++){const mk=addMonth(k,i);const rows=[];studs.filter(hasSlot).forEach(s=>{const p=planFor(s,mk);if(!p.fifth||p.fifth<startOfDay())return;const f=fifthLesson(s,mk);const owed=counts(s).makeupOwed>0;
+    const mkup=f?(f.status!=='brk'&&f.makeup):owed;
+    rows.push({d:p.fifth,html:`<div class="ml" data-act="open" data-sid="${esc(s.id)}" tabindex="0" style="cursor:pointer"><span>${esc(fmtDay(p.fifth))}</span><b class="${mkup?'red':'ok'}">${esc(fullName(s))}: ${mkup?'makeup lesson':'week off'}</b></div>`})});
+    if(rows.length)groups.push(`<div class="mblock"><div class="mhead"><b>${esc(mLabel(mk))}</b></div>${rows.sort((a,b)=>a.d-b.d).map(r=>r.html).join('')}</div>`)}
+  return `<div class="card"><h3 style="font-size:22px">5th weeks coming up</h3><p class="sub" style="margin:4px 0 2px">If they're owed a makeup, the 5th week is their makeup. Otherwise it's a week off.</p>${groups.join('')||'<p class="sub">No 5th weeks in the next few months.</p>'}</div>`;
 }
 function payMonthForm(sid,k){
   const s=S.students[sid];const p=planFor(s,k);
@@ -649,10 +686,48 @@ function rosterText(k){
     return [fullName(s),s.guardianName||'',s.guardianEmail||s.email||'',s.guardianPhone||s.phone||'',p.charge,k,p.m&&p.m.paid?'TRUE':'FALSE',`${p.lessons} (${mShort(k)} ${dates})`].map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')});
   return rows.join('\n');
 }
-function remindText(s,k){const p=planFor(s,k);const who=(s.guardianName||s.first||'').split(' ')[0]||'there';const mo=mLabel(k).split(' ')[0];const kid=s.first||fullName(s);
-  const late=new Date().getDate()>=3&&k===mKey(new Date());
-  return late?`Hi ${who}! Friendly reminder that ${kid}'s ${mo} lessons (${money(p.charge)}) were due on the 1st. You can Zelle ${SET().zelleTo}, memo "${kid} ${mo}". If you already sent it, thank you, just ignore this! - Taylor`
-             :`Hi ${who}! Here's ${kid}'s lesson invoice for ${mo}: ${money(p.charge)} for ${p.lessons} lesson${p.lessons===1?'':'s'}, due on the 1st. You can Zelle ${SET().zelleTo}, memo "${kid} ${mo}". Thank you! - Taylor`}
+function billInfo(s,k){
+  const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
+  const setup=!!(p.m&&p.m.setup);
+  const dates=setup?L.filter(l=>!l.makeup&&!l.fifth&&!l.trial&&l.status!=='brk').map(l=>parseLocal(l.at)):p.regular.map(d=>{const x=new Date(d);if(s.regTime){const [h,m]=s.regTime.split(':').map(Number);x.setHours(h,m)}return x});
+  let fifthDate=null,fifthKind='';
+  if(setup){const f=L.find(l=>l.fifth);if(f){fifthDate=parseLocal(f.at);fifthKind=f.status==='brk'?'break':f.makeup?'makeup':''}}
+  else if(p.fifth){fifthDate=p.fifth;fifthKind=counts(s).makeupOwed>0?'makeup':'break'}
+  const started=s.started&&s.started.slice(0,7)===k&&p.regular.length<SET().perMonth?parseLocal(s.started):null;
+  return {p,dates,count:p.lessons,charge:p.charge,each:p.lessons?Math.round(p.charge/p.lessons*100)/100:lessonPrice(s),fifthDate,fifthKind,started};
+}
+function billDue(s,k){const first=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);const st=s.started?startOfDay(parseLocal(s.started)):null;return st&&st>first&&mKey(st)===k?st:first}
+function billStatus(s,k){/* what's going on with this student's bill for month k */
+  const p=planFor(s,k);if(p.m&&p.m.paid)return {key:'paid',label:'Paid',cls:'ok'};
+  const sent=((s.billLog||{})[k]||[]);const last=sent[sent.length-1]||null;
+  const now=new Date();const curK=mKey(now);
+  const dueD=billDue(s,k);const grace=new Date(dueD);grace.setDate(grace.getDate()+2);
+  const late=startOfDay()>=grace;
+  if(late)return {key:'late',label:'Late',cls:'red',last,sent:sent.length};
+  if(last)return {key:'sent',label:'Bill sent',cls:'warn',last,sent:sent.length};
+  return {key:'tosend',label:'Needs a bill',cls:'red',last:null,sent:0};
+}
+function dateList(ds){/* "Tuesdays Dec 1, 8, 15 and 22 at 4:00 PM" */
+  if(!ds.length)return '';
+  const sameDay=ds.every(d=>d.getDay()===ds[0].getDay()),sameTime=ds.every(d=>fmtTime(d)===fmtTime(ds[0]));
+  const mo=ds[0].toLocaleDateString([], {month:'short'});const nums=ds.map(d=>d.getDate());
+  const joined=nums.length>1?nums.slice(0,-1).join(', ')+' and '+nums[nums.length-1]:String(nums[0]);
+  if(sameDay)return (ds.length>1?ds[0].toLocaleDateString([], {weekday:'long'})+'s ':ds[0].toLocaleDateString([], {weekday:'long'})+' ')+mo+' '+joined+(sameTime?' at '+fmtTime(ds[0]):'');
+  return ds.map(fmtDay).join(', ');
+}
+function remindText(s,k){
+  const b=billInfo(s,k);const st=billStatus(s,k);const mo=mLabel(k).split(' ')[0];const moS=mShort(k);
+  const kid=s.first||fullName(s);const parent=(s.guardianName||'').trim().split(' ')[0];
+  const hi=parent||kid;const whose=parent?kid+"'s":'your';
+  const due=billDue(s,k).toLocaleDateString([], {month:'short',day:'numeric'});
+  const lessons=`${b.count} lesson${b.count===1?'':'s'}${b.dates.length?' ('+dateList(b.dates)+')':''}`;
+  const math=b.count>1?` That's ${b.count} × ${money(b.each)}.`:'';
+  const pro=b.started?` It's prorated since ${parent?kid:'you'} started on ${b.started.toLocaleDateString([], {month:'short',day:'numeric'})}.`:'';
+  const fifth=b.fifthDate?(b.fifthKind==='makeup'?` ${fmtDay(b.fifthDate)} is a 5th week, so that's ${parent?kid+"'s":'your'} makeup lesson (no extra charge).`:b.fifthKind==='break'?` ${fmtDay(b.fifthDate)} is a 5th week, so no lesson that week.`:''):'';
+  const pay=` You can Zelle ${SET().zelleTo} with the memo "${kid} ${moS}".`;
+  if(st.key==='late')return `Hi ${hi}! Quick reminder that ${whose} ${mo} lessons, ${money(b.charge)} for ${lessons}, were due ${due}.${pay} If you already sent it, thank you and please ignore this! - Taylor`;
+  return `Hi ${hi}! Here's ${whose} lesson bill for ${mo}: ${money(b.charge)} for ${lessons}.${math}${pro}${fifth} Due by ${due}.${pay} Thank you! - Taylor`;
+}
 function materialsCard(s){
   const inst=String(s.instrument||'').split(/,|\/| and /).map(x=>x.trim()).map(x=>Object.keys(MATERIALS_BY).find(k=>k.toLowerCase()===x.toLowerCase())||x);
   const list=materialsFor(inst,s.age?String(s.age):'');
@@ -967,11 +1042,15 @@ document.addEventListener('click',async e=>{
   else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();try{localStorage.removeItem(LS);localStorage.removeItem(AUTH)}catch(err){}S.students={};S.leads={};render();showLogin()}
   else if(a==='roster_unused'){const t=rosterText(b.dataset.k);copySheet('Billing sheet: '+mLabel(b.dataset.k),t,'Copy this, open your Google Sheet, tap the first empty cell under <b>Student</b> on the Billing tab, and paste. Invoices go out on the 1st automatically.')}
   else if(a==='remind'){const st=S.students[sid];const k=b.dataset.k;const t=remindText(st,k);const ph=(st.guardianPhone||st.phone||'').replace(/[^0-9+]/g,'');const em=st.guardianEmail||st.email||'';
+    const to=st.guardianName||fullName(st);const bs=billStatus(st,k);
     const subj=`${mLabel(k).split(' ')[0]} lessons for ${st.first||fullName(st)}`;
-    copySheet('Send bill',t,'Tap Text or Email to send this from your phone. You can edit it first in the box below.',`<div class="acts" style="margin:0 0 8px">${ph?`<a class="btn red sm" id="smsLink" href="sms:${esc(ph)}?&body=${encodeURIComponent(t)}">Text ${esc(st.guardianPhone||st.phone)}</a>`:''}${em?`<a class="btn sm" id="mailLink" href="mailto:${esc(em)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(t)}">Email</a>`:''}${!ph&&!em?'<span class="sub">No phone or email saved for this family.</span>':''}</div>`);
+    copySheet(bs.key==='late'?'Payment reminder':'Send bill',t,`To <b>${esc(to)}</b>${ph?' · '+esc(st.guardianPhone||st.phone):''}. Check it, edit if you want, then tap Text.`,
+     `<div class="acts" style="margin:0 0 8px">${ph?`<a class="btn red" id="smsLink" data-act="billSent" data-sid="${esc(sid)}" data-k="${k}" href="sms:${esc(ph)}?&body=${encodeURIComponent(t)}">Open in Messages</a>`:''}${em?`<a class="btn ghost" id="mailLink" data-act="billSent" data-sid="${esc(sid)}" data-k="${k}" href="mailto:${esc(em)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(t)}">Email</a>`:''}${!ph&&!em?'<p class="sub">No phone or email saved. Copy it and send it yourself, then tap Mark paid when it comes in.</p>':''}</div>`);
     const ta=$('#copyText');ta.addEventListener('input',()=>{const sl=$('#smsLink'),ml=$('#mailLink');if(sl)sl.href=`sms:${ph}?&body=${encodeURIComponent(ta.value)}`;if(ml)ml.href=`mailto:${em}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(ta.value)}`})}
   else if(a==='copyNow'){const t=$('#copyText');try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch(err){t.focus();t.select();toast('Select all and copy')}}
   else if(a==='mat'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.matHave=rec.matHave||{};if(b.checked)rec.matHave[b.dataset.item]=true;else delete rec.matHave[b.dataset.item];save(rec);return}
+  else if(a==='billOff'){billOff=+b.dataset.o;render();return}
+  else if(a==='billSent'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.billLog=rec.billLog||{};(rec.billLog[b.dataset.k]=rec.billLog[b.dataset.k]||[]).push(new Date().toISOString());save(rec);setTimeout(closeSheet,400);return}
   else if(a==='matJump'){const el=document.getElementById('mat-'+b.dataset.n.replace(/\W+/g,'-'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='matAllCopy'){copySheet('All materials',materialsGuide().map(g=>g.name.toUpperCase()+'\n'+g.groups.map(x=>(g.groups.length>1||x.label!=='All ages'?'  '+x.label+':\n':'')+x.items.map(i=>'  - '+i).join('\n')).join('\n')).join('\n\n'),'Copy this into Notes or anywhere you keep lists.')}
   else if(a==='matCopy'){const st=S.students[sid];const inst=String(st.instrument||'').split(/,|\/| and /).map(x=>x.trim()).map(x=>Object.keys(MATERIALS_BY).find(k=>k.toLowerCase()===x.toLowerCase())||x);const list=materialsFor(inst,st.age?String(st.age):'');

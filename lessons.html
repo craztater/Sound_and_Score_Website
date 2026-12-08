@@ -470,7 +470,7 @@
   const f=document.getElementById('f'),err=document.getElementById('err'),go=document.getElementById('go');
 /* Recommended materials by instrument and age. Edit this list to match what you actually use. */
 const MATERIALS_BY={
-  everyone:['Music stand','Free metronome and tuner app (like Soundcorset or TonalEnergy)','Pencil and a folder for handouts'],
+  everyone:['Music stand','Notebook, preferably staff paper (music manuscript paper)','Free metronome and tuner app (like Soundcorset or TonalEnergy)','Pencil and a folder for handouts'],
   Saxophone:a=>[
     'Alto saxophone (renting to start is totally fine)',
     'Reeds, strength 2 or 2.5 (a box of 10)',
@@ -485,7 +485,7 @@ const MATERIALS_BY={
   Flute:a=>['Student flute (closed-hole is perfect to start, renting is fine)','Cleaning rod and a soft cloth','Trevor Wye, A Beginner\'s Book for the Flute, Part 1 (or Rubank Elementary Method, Flute, I\'ll tell you which)'],
   Clarinet:a=>['Bb clarinet (renting is fine)','Reeds, strength 2 or 2.5 (a box of 10)','Cork grease and a cleaning swab','Rubank Elementary Method, Clarinet'],
   'Music production':a=>['A Mac or Windows computer that can run a DAW','Closed-back headphones','A DAW: Ableton Live 12 Intro is plenty to start (free 30-day trial). Any DAW you already own works too.','Optional: a small MIDI keyboard (25 or 49 keys)'],
-  Composition:a=>['MuseScore Studio (free notation software)','Staff paper notebook','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
+  Composition:a=>['MuseScore Studio (free notation software)','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
 };
 function materialsFor(instruments,ageStr){
   const a=/18|adult/i.test(ageStr||'')?18:/under/i.test(ageStr||'')?4:(parseInt(ageStr)||12);
