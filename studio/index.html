@@ -283,7 +283,7 @@ const fmtTime=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 const fmtDay=d=>d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
 const money=n=>{const v=Math.round((+n||0)*100)/100;return '$'+v.toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
 const safeUrl=u=>(typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/api/files/')))?u:'';
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2600)}
 
 /* ---------- state + storage ---------- */
 const S={students:{},leads:{},settings:{}};
@@ -372,24 +372,40 @@ function planFor(s,k){/* what this month looks like for this student, set up or 
   const m=(s.months||{})[k]||null;
   return {occ,regular,fifth,charge:m&&m.charge!=null?m.charge:Math.round(regular.length*lessonPrice(s)*100)/100,lessons:m&&m.lessons!=null?m.lessons:regular.length,m};
 }
-function setupMonth(rec,k){/* mutates a cloned record */
+function setupMonth(rec,k){/* books the month's lessons in their weekly slot. Mutates a cloned record.
+  Only today and later. Skips any week that already has a lesson (moved, cancelled or taken), so it never double-books. */
   if(!hasSlot(rec))return false;
   rec.lessons=rec.lessons||[];rec.months=rec.months||{};
-  const p=planFor(rec,k);const [hh,mm]=rec.regTime.split(':').map(Number);
-  const onDay=d=>rec.lessons.find(l=>l.at.slice(0,10)===localDate(d));
-  p.regular.forEach(d=>{if(!onDay(d)){const x=new Date(d);x.setHours(hh,mm);rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:'scheduled',makeup:false,month:k})}});
-  let fifth=null;
-  if(p.fifth&&!onDay(p.fifth)){const x=new Date(p.fifth);x.setHours(hh,mm);const owed=counts(rec).makeupOwed>0;
-    rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:owed?'scheduled':'brk',makeup:owed,fifth:true,month:k});fifth=owed?'makeup':'break'}
+  const p=planFor(rec,k);const [hh,mm]=rec.regTime.split(':').map(Number);const today=startOfDay();
+  const weekHas=d=>{const ws=new Date(d);ws.setDate(d.getDate()-d.getDay());ws.setHours(0,0,0,0);const we=new Date(ws);we.setDate(ws.getDate()+7);
+    return rec.lessons.some(l=>{const x=parseLocal(l.at);return x>=ws&&x<we&&!(l.makeup&&!l.fifth)})};
+  const booked=[],skipped=[];
+  p.regular.forEach(d=>{if(d<today){if(!weekHas(d))skipped.push(new Date(d));return}if(weekHas(d))return;
+    const x=new Date(d);x.setHours(hh,mm);rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:'scheduled',makeup:false,month:k,auto:true});booked.push(x)});
+  if(p.fifth&&p.fifth>=today&&!weekHas(p.fifth)){const x=new Date(p.fifth);x.setHours(hh,mm);const owed=counts(rec).makeupOwed>0;
+    rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:owed?'scheduled':'brk',makeup:owed,fifth:true,month:k,auto:true});if(owed)booked.push(x)}
   const prev=rec.months[k]||{};
   rec.months[k]=Object.assign({charge:p.charge,lessons:p.regular.length,paid:false},prev,{setup:true,fifthDate:p.fifth?localDate(p.fifth):null});
+  rec._booked=booked;rec._skipped=skipped;
   return true;
 }
-function markPaid(rec,k,date){/* paying for a month books that month automatically */
-  rec.months=rec.months||{};let booked=false;
-  if(!rec.months[k]||!rec.months[k].setup){if(hasSlot(rec)){const had=!!(rec.months[k]&&rec.months[k].paid);booked=setupMonth(rec,k);if(had)rec.months[k].paid=true}
-    if(!rec.months[k]){const p=planFor(rec,k);rec.months[k]={charge:p.charge,lessons:p.regular.length,setup:false}}}
-  rec.months[k].paid=true;rec.months[k].paidDate=date||localDate();return booked}
+function markPaid(rec,k,date){/* paying for a month books that month's remaining lessons automatically */
+  rec.months=rec.months||{};
+  const had=!!(rec.months[k]&&rec.months[k].paid);
+  if(hasSlot(rec))setupMonth(rec,k);
+  if(!rec.months[k]){const p=planFor(rec,k);rec.months[k]={charge:p.charge,lessons:p.regular.length,setup:false}}
+  rec.months[k].paid=true;rec.months[k].paidDate=date||localDate();
+  return {booked:rec._booked||[],skipped:rec._skipped||[],noSlot:!hasSlot(rec),had};
+}
+function removeAuto(rec,k){/* undo what a payment booked: future, untouched, auto-booked lessons for that month */
+  const today=localDate();const before=(rec.lessons||[]).length;rec.lessons=(rec.lessons||[]).filter(l=>!(l.auto&&l.month===k&&isOpen(l)&&l.at.slice(0,10)>=today));if(rec.months&&rec.months[k])rec.months[k].setup=false;return before-rec.lessons.length}
+function paidToast(r,k){
+  if(r.noSlot)return 'Paid. Add their weekly day and time to auto-book lessons.';
+  const d=x=>x.toLocaleDateString([], {month:'short',day:'numeric'});
+  let t=r.booked.length?`Paid. Booked ${r.booked.map(d).join(', ')}`:'Paid. Lessons were already on the calendar';
+  if(r.skipped.length)t+=`. ${r.skipped.map(d).join(', ')} already passed, add ${r.skipped.length===1?'it':'them'} by hand if it happened`;
+  return t;
+}
 function unmarkPaid(rec,k){if(!(rec.payments||[]).some(x=>x.monthKey===k)&&rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}}
 const isOpen=l=>l.status==='scheduled'||l.status==='brk';
 function clearLessons(rec,scope){/* scope: 'm:YYYY-MM', 'upcoming', 'all'. Taken/cancelled history is kept except for 'all'. */
@@ -401,10 +417,10 @@ function clearLessons(rec,scope){/* scope: 'm:YYYY-MM', 'upcoming', 'all'. Taken
   rec.lessons=(rec.lessons||[]).filter(keep);
   ks.forEach(k=>{const m=rec.months[k];if(!m)return;if(m.paid)m.setup=false;else delete rec.months[k]});
   return before-rec.lessons.length}
-function monthPill(s){const p=planFor(s,mKey(new Date()));return !p.m?'<span class="pill">Not set up</span>':p.m.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>'}
+function monthPill(s){const p=planFor(s,mKey(new Date()));return !p.regular.length?'':!p.m?'<span class="pill red">Due</span>':p.m.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>'}
 function migratePayments(){/* old payments recorded without a month: attach them to the month they were paid in */
   Object.values(S.students).forEach(st=>{if(!isMonthly(st))return;const un=(st.payments||[]).filter(x=>!x.monthKey&&x.date);if(!un.length)return;
-    const rec=JSON.parse(JSON.stringify(st));rec.payments.forEach(x=>{if(!x.monthKey&&x.date){x.monthKey=x.date.slice(0,7);markPaid(rec,x.monthKey,x.date)}});save(rec)})}
+    const rec=JSON.parse(JSON.stringify(st));rec.payments.forEach(x=>{if(!x.monthKey&&x.date){x.monthKey=x.date.slice(0,7);markPaid(rec,x.monthKey,x.date)}});delete rec._booked;delete rec._skipped;save(rec)})}
 function fifthLesson(s,k){return (s.lessons||[]).find(l=>l.fifth&&l.at.slice(0,7)===k)}
 function creditLedger(s){
   const L=[...(s.lessons||[])].sort((a,b)=>a.at.localeCompare(b.at));
@@ -541,7 +557,7 @@ function viewStudent(s){
   const fold=(title,inner,open,right='')=>`<details class="card fold" ${open?'open':''}><summary><h3>${title}</h3><span class="fr">${right}</span></summary><div class="fold-in">${inner}</div></details>`;
   /* tiles */
   const tNext=`<div class="tile"><span>Next lesson</span>${next?`<b>${esc(fmtDay(parseLocal(next.at)))}</b><small>${esc(fmtTime(parseLocal(next.at)))}${next.makeup?' · makeup':''}</small>`:'<b>None</b><small>nothing booked</small>'}<button class="btn ghost sm" data-act="newLesson" data-sid="${esc(s.id)}">Book</button></div>`;
-  const tMonth=isMonthly(s)?`<div class="tile ${p.m&&!p.m.paid?'hot':''}"><span>${esc(mLabel(k).split(' ')[0])}</span><b>${!p.m?'Not set up':p.m.paid?'Paid':esc(money(p.charge))+' due'}</b><small>${p.lessons} lesson${p.lessons===1?'':'s'}${p.fifth?' · 5 weeks':''}</small>${!p.m?(hasSlot(s)?`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Set up</button>`:`<button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Set slot</button>`):p.m.paid?`<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`}</div>`
+  const tMonth=isMonthly(s)?`<div class="tile ${p.regular.length&&!(p.m&&p.m.paid)?'hot':''}"><span>${esc(mLabel(k).split(' ')[0])}</span><b>${!p.regular.length?'No lessons':p.m&&p.m.paid?'Paid':esc(money(p.charge))+' due'}</b><small>${p.lessons} lesson${p.lessons===1?'':'s'}${p.fifth?' · 5 weeks':''}</small>${!hasSlot(s)?`<button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Set slot</button>`:p.m&&p.m.paid?`<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`}</div>`
     :`<div class="tile ${c.remaining<0?'hot':''}"><span>Prepaid</span><b>${c.remaining<0?'Owes '+(-c.remaining):c.remaining+' left'}</b><small>${c.used} used of ${c.paid}</small><button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">+ Payment</button></div>`;
   const tMk=`<div class="tile ${c.makeupOwed?'hot':''}"><span>Makeups owed</span><b>${c.makeupOwed}</b><small>${c.makeupOwed?'need booking':'all caught up'}</small>${c.makeupOwed?`<button class="btn red sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book</button>`:''}</div>`;
   return `<button class="back" data-act="back">‹ Students</button>
@@ -610,15 +626,14 @@ function monthTracker(s){
   Object.keys(s.months||{}).forEach(k=>keys.add(k));(s.lessons||[]).forEach(l=>keys.add(l.at.slice(0,7)));
   const list=[...keys].filter(k=>k>=addMonth(now,-11)&&k<=addMonth(now,2)).sort().reverse();
   const block=k=>{const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
-    const head=!p.m?(k>=now?`<span class="pill">Not booked</span>`:'<span class="sub">no plan</span>'):p.m.paid?`<span class="pill ok">Paid ${esc(money(p.charge))}</span>`:`<span class="pill red">${esc(money(p.charge))} due</span>`;
+    const head=!p.regular.length&&!(p.m&&p.m.paid)?'<span class="sub">no lessons</span>':!(p.m&&p.m.paid)?`<span class="pill ${k<=now?'red':''}">${esc(money(p.charge))} ${k<=now?'due':'not paid yet'}</span>`:p.m.paid?`<span class="pill ok">Paid ${esc(money(p.charge))}</span>`:`<span class="pill red">${esc(money(p.charge))} due</span>`;
     const btns=[];
-    if(!p.m&&k>=now&&hasSlot(s))btns.push(`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book ${esc(mShort(k))}</button>`);
-    if(p.m&&!p.m.paid)btns.push(`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`);
+    if(!(p.m&&p.m.paid)&&p.regular.length)btns.push(`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">Mark paid</button>`);
     if(p.m&&p.m.paid)btns.push(`<button class="btn ghost sm" data-act="unpay" data-sid="${esc(s.id)}" data-k="${k}">Undo paid</button>`);
     if(p.m&&p.m.paid&&!p.m.setup&&hasSlot(s)&&k>=now)btns.push(`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Book lessons</button>`);
     if(p.m&&p.m.setup&&k>=now&&L.some(isOpen))btns.push(`<button class="btn ghost sm" data-act="undoMonth" data-sid="${esc(s.id)}" data-k="${k}">Undo booking</button>`);
-    const rows=L.length?L.map(l=>{const [w,c]=lessonWord(l);return `<div class="ml"><span>${esc(fmtDay(parseLocal(l.at)))}</span><b class="${c}">${esc(w)}</b></div>`}).join('')+(!p.m&&p.regular.length?`<p class="sub" style="margin:4px 0">Rest of the month not booked yet.</p>`:'')
-      :(p.regular.length?`<p class="sub" style="margin:4px 0">Not booked yet. Would be ${esc(p.regular.map(d=>d.getDate()).join(', '))}${p.fifth?' + 5th week '+p.fifth.getDate():''}.</p>`:'<p class="sub" style="margin:4px 0">No lessons.</p>');
+    const rows=L.length?L.map(l=>{const [w,c]=lessonWord(l);return `<div class="ml"><span>${esc(fmtDay(parseLocal(l.at)))}</span><b class="${c}">${esc(w)}</b></div>`}).join('')+(!(p.m&&p.m.paid)&&p.regular.length?`<p class="sub" style="margin:4px 0">The rest books itself when ${esc(mShort(k))} is paid.</p>`:'')
+      :(p.regular.length?`<p class="sub" style="margin:4px 0">Books itself when paid: ${esc(mShort(k))} ${esc(p.regular.map(d=>d.getDate()).join(', '))}${p.fifth?' (5th week '+p.fifth.getDate()+')':''}.</p>`:'<p class="sub" style="margin:4px 0">No lessons.</p>');
     return `<div class="mblock"><div class="mhead"><b>${esc(mLabel(k))}</b>${head}</div>${rows}${btns.length?`<div class="acts" style="margin-top:8px">${btns.join('')}</div>`:''}</div>`};
   return `<div><p class="sub" style="margin:0 0 6px">${hasSlot(s)?esc(s.regular)+' · ':''}${esc(money(lessonPrice(s)*SET().perMonth))} on the 1st for ${SET().perMonth} lessons</p>${list.map(block).join('')}</div>`;
 }
@@ -653,8 +668,7 @@ function billingCard(){
    ${todo.length?`<div class="bsec">To do</div>${todo.map(row).join('')}`:`<p class="empty" style="padding:8px 0">Everyone's paid for ${esc(mLabel(k).split(' ')[0])}. Nice.</p>`}
    ${paid.length?`<details class="bpaid"><summary><span class="bsec" style="display:inline">Paid (${paid.length})</span></summary>${paid.map(({s,b})=>{const pm=(s.months||{})[k]||{};const pay=(s.payments||[]).find(x=>x.monthKey===k);return `<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${esc(money(pay?pay.amount:b.charge))}${pay&&pay.method?' via '+esc(pay.method):''}${pm.paidDate?' · '+esc(fmtDay(parseLocal(pm.paidDate))):''}</div></div><span class="pill ok">Paid</span></div>`}).join('')}</details>`:''}
    ${none.length?`<p class="sub" style="margin:10px 0 0">No lessons that month: ${none.map(s=>esc(fullName(s.s))).join(', ')}${none.some(x=>!hasSlot(x.s))?' (set a weekly day and time on them)':''}</p>`:''}
-   ${unbooked?`<div class="acts" style="margin-top:10px"><button class="btn ghost sm" data-act="setupAll" data-k="${k}">Put ${esc(mShort(k))} lessons on the calendar (${unbooked})</button></div>`:''}
-   <p class="sub" style="margin:10px 0 0;font-size:13px">Marking a month paid books that month's lessons automatically.</p></div>
+   <p class="sub" style="margin:10px 0 0;font-size:13px">Tap Mark paid when the money comes in. That month's remaining lessons book themselves in the student's weekly slot.</p></div>
   ${fifthForecast(studs)}`;
 }
 function fifthForecast(studs){
@@ -672,10 +686,10 @@ function payMonthForm(sid,k){
   ${fld('date','Date',localDate(),'date')}
   <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Mark paid</button></div>`);
   sheetSubmit=()=>{const f=formData();const rec=JSON.parse(JSON.stringify(s));rec.months=rec.months||{};
-    const booked=markPaid(rec,k,f.date);
+    const res=markPaid(rec,k,f.date);delete rec._booked;delete rec._skipped;
     rec.payments=rec.payments||[];rec.payments=rec.payments.filter(x=>x.monthKey!==k);
     rec.payments.push({id:uid('p'),amount:+f.amount||0,lessons:rec.months[k].lessons,date:f.date,method:f.method,note:'Monthly plan, '+mLabel(k),monthKey:k});
-    rec.payMethod=f.method;save(rec);closeSheet();toast(booked?'Paid · '+mLabel(k)+' lessons booked':'Marked paid')};
+    rec.payMethod=f.method;save(rec);closeSheet();toast(paidToast(res,k),6000)};
 }
 function copySheet(title,text,hint,extra){
   openSheet(`<h3>${esc(title)}</h3>${hint?`<p class="sub" style="margin-top:-6px">${hint}</p>`:''}${extra||''}<label class="f"><span>Text</span><textarea id="copyText" style="min-height:160px;font-size:14px">${esc(text)}</textarea></label><div class="acts"><button class="btn ghost" data-act="close">Close</button><button class="btn red" data-act="copyNow">Copy</button></div>`);
@@ -939,9 +953,9 @@ function paymentForm(sid,pid){
     const body={id:p.id||uid('p'),amount:+f.amount||0,lessons:+f.lessons||0,date:f.date,method:f.method,note:f.note};
     if(isMonthly(s))body.monthKey=f.monthKey||'';
     const i=rec.payments.findIndex(x=>x.id===body.id);if(i>=0)rec.payments[i]=body;else rec.payments.push(body);
-    let booked=false;if(p.monthKey&&p.monthKey!==body.monthKey)unmarkPaid(rec,p.monthKey);
-    if(body.monthKey)booked=markPaid(rec,body.monthKey,body.date);
-    save(rec);closeSheet();toast(booked?'Payment saved · '+mLabel(body.monthKey)+' lessons booked':'Payment saved')};
+    let res=null;if(p.monthKey&&p.monthKey!==body.monthKey){unmarkPaid(rec,p.monthKey);removeAuto(rec,p.monthKey)}
+    if(body.monthKey&&!(p.monthKey===body.monthKey)){res=markPaid(rec,body.monthKey,body.date);delete rec._booked;delete rec._skipped}
+    save(rec);closeSheet();toast(res?paidToast(res,body.monthKey):'Payment saved',6000)};
 }
 
 function noteForm(sid){openSheet(`<h3>New note</h3>${fld('date','Date',localDate(),'date')}${area('text','Note','')}<div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Save</button></div>`);
@@ -1024,20 +1038,20 @@ document.addEventListener('click',async e=>{
   else if(a==='delLesson'){if(b.dataset.sure){const [s2,l2]=lessonActions.ids;const rec=JSON.parse(JSON.stringify(S.students[s2]));rec.lessons=rec.lessons.filter(x=>x.id!==l2);save(rec);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
   else if(a==='newPayment')paymentForm(sid);
   else if(a==='editPayment')paymentForm(sid,b.dataset.pid);
-  else if(a==='delPayment'){if(b.dataset.sure){const [s2,p2]=paymentForm.ids;const rec=JSON.parse(JSON.stringify(S.students[s2]));const gone=rec.payments.find(x=>x.id===p2);rec.payments=rec.payments.filter(x=>x.id!==p2);if(gone&&gone.monthKey)unmarkPaid(rec,gone.monthKey);save(rec);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
+  else if(a==='delPayment'){if(b.dataset.sure){const [s2,p2]=paymentForm.ids;const rec=JSON.parse(JSON.stringify(S.students[s2]));const gone=rec.payments.find(x=>x.id===p2);rec.payments=rec.payments.filter(x=>x.id!==p2);if(gone&&gone.monthKey){unmarkPaid(rec,gone.monthKey);if(!rec.months[gone.monthKey].paid)removeAuto(rec,gone.monthKey)}save(rec);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
   else if(a==='newNote')noteForm(sid);
   else if(a==='delNote'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.notes=rec.notes.filter(x=>x.id!==b.dataset.nid);save(rec)}
   else if(a==='delFile'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}const rec=JSON.parse(JSON.stringify(S.students[sid]));const f=rec.files.find(x=>x.id===b.dataset.fid);rec.files=rec.files.filter(x=>x.id!==b.dataset.fid);save(rec);if(f&&f.assetId&&assets){try{await assets.delete(f.assetId)}catch(err){}}}
   else if(a==='delStudent'){if(b.dataset.sure){removeRec(S.students[sid]);closeSheet();detailId=null;render()}else{b.dataset.sure=1;b.textContent='Tap again: deletes everything'}}
   else if(a==='sf'){stuFilter=b.dataset.f;render()}
   else if(a==='lf'){leadFilter=b.dataset.f;render()}
-  else if(a==='setupMonth'){const rec=JSON.parse(JSON.stringify(S.students[sid]));const wasPaid=!!((rec.months||{})[b.dataset.k]||{}).paid;if(setupMonth(rec,b.dataset.k)){if(wasPaid)rec.months[b.dataset.k].paid=true;save(rec);toast(mLabel(b.dataset.k)+' booked')}else toast('Set a weekly day and time first')}
+  else if(a==='setupMonth'){const rec=JSON.parse(JSON.stringify(S.students[sid]));const wasPaid=!!((rec.months||{})[b.dataset.k]||{}).paid;if(setupMonth(rec,b.dataset.k)){if(wasPaid)rec.months[b.dataset.k].paid=true;const r={booked:rec._booked,skipped:rec._skipped};delete rec._booked;delete rec._skipped;save(rec);toast(paidToast(r).replace(/^Paid\. /,''),6000)}else toast('Set a weekly day and time first')}
   else if(a==='undoMonth'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to undo';return}const rec=JSON.parse(JSON.stringify(S.students[sid]));const n=clearLessons(rec,'m:'+b.dataset.k);save(rec);toast(mLabel(b.dataset.k)+' undone · '+n+' lesson'+(n===1?'':'s')+' removed')}
   else if(a==='clearLessons')clearSheet(sid);
   else if(a==='doClear'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=b.dataset.scope==='all'?'Tap again: erases history too':'Tap again to confirm';return}const rec=JSON.parse(JSON.stringify(S.students[sid]));const n=clearLessons(rec,b.dataset.scope);save(rec);closeSheet();toast(n+' lesson'+(n===1?'':'s')+' removed')}
-  else if(a==='setupAll'){const k=b.dataset.k;let n=0;Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s)&&!(s.months||{})[k]).forEach(s=>{const rec=JSON.parse(JSON.stringify(s));if(setupMonth(rec,k)){save(rec);n++}});toast(n+' student'+(n===1?'':'s')+' booked for '+mLabel(k))}
+  else if(a==='setupAll'){const k=b.dataset.k;let n=0;Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s)&&!(s.months||{})[k]).forEach(s=>{const rec=JSON.parse(JSON.stringify(s));if((setupMonth(rec,k)&&(delete rec._booked,delete rec._skipped,true))){save(rec);n++}});toast(n+' student'+(n===1?'':'s')+' booked for '+mLabel(k))}
   else if(a==='payMonth')payMonthForm(sid,b.dataset.k);
-  else if(a==='unpay'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Undo paid?';return}const k=b.dataset.k;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.payments=(rec.payments||[]).filter(x=>x.monthKey!==k);if(rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}save(rec);toast('Marked unpaid')}
+  else if(a==='unpay'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Undo paid?';return}const k=b.dataset.k;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.payments=(rec.payments||[]).filter(x=>x.monthKey!==k);if(rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}const n=removeAuto(rec,k);save(rec);toast('Marked unpaid'+(n?` · took ${n} booked lesson${n===1?'':'s'} back off the calendar`:''))}
   else if(a==='rates')ratesForm();
   else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();try{localStorage.removeItem(LS);localStorage.removeItem(AUTH)}catch(err){}S.students={};S.leads={};render();showLogin()}
   else if(a==='roster_unused'){const t=rosterText(b.dataset.k);copySheet('Billing sheet: '+mLabel(b.dataset.k),t,'Copy this, open your Google Sheet, tap the first empty cell under <b>Student</b> on the Billing tab, and paste. Invoices go out on the 1st automatically.')}
