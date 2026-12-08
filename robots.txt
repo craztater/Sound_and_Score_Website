@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /studio/
+Disallow: /api/
 
 Sitemap: https://tabsoundandscore.com/sitemap.xml

@@ -1416,6 +1416,23 @@
   }
   @keyframes heroOrbitM1 { from{transform:translate(-50%,-50%) rotate(0);}   to{transform:translate(-50%,-50%) rotate(360deg);} }
   @keyframes heroOrbitM2 { from{transform:translate(-50%,-50%) rotate(360deg);} to{transform:translate(-50%,-50%) rotate(0);} }
+
+  /* Tablet widths: keep all nav links on one line */
+  @media (min-width: 769px) and (max-width: 1120px) {
+    nav { padding: 16px 24px; }
+    .nav-links { gap: 18px; }
+    .nav-links a { font-size: 12px; letter-spacing: 0.08em; }
+    .nav-cta { padding: 9px 14px; }
+    .nav-logo img { height: 40px !important; }
+    .nav-logo { flex: none; margin-right: 16px; }
+    .nav-links a { white-space: nowrap; }
+  }
+  @media (min-width: 769px) and (max-width: 940px) {
+    .nav-links { gap: 12px; }
+    .nav-links a { font-size: 11px; letter-spacing: 0.04em; }
+    .nav-cta { padding: 8px 10px; }
+    .nav-logo img { height: 32px !important; }
+  }
 </style>
 </head>
 <body>
@@ -1432,6 +1449,7 @@
     <a href="#pricing">Pricing</a>
     <a href="#about">About</a>
     <a href="reels.html">Demo Reels</a>
+    <a href="lessons.html">Lessons</a>
     <a href="#booking" class="nav-cta">Book a Session</a>
   </div>
   <button class="nav-toggle" id="navToggle" aria-label="Menu">

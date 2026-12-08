@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAB Studio</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f0f10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TAB Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working teacher's front desk, fast on a phone between deliveries.
+   IDEA: a lesson ledger / punch card: every lesson is a punch, every payment refills the card.
+   PICTURE: the tool itself, today's lessons up top, then the ledger.
+   COLOUR and TYPE: ASH3R black, white, signal red. DM Sans titles, Inter body.
+   LAYOUT: single column on phone, bottom tab bar; two columns past 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f3,#0c0c0d);--panel:light-dark(#ffffff,#17171a);--line:light-dark(#e3e1dd,#2a2a2f);--ink:light-dark(#111111,#f3f3f3);--mute:light-dark(#686660,#9c9ca4);--red:#e1251b;--redsoft:light-dark(#fde8e6,#3a1311);--green:light-dark(#1b7a3c,#5fd38a);--amber:light-dark(#9a5b00,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"DM Sans",Inter,sans-serif;line-height:1.05;margin:0;letter-spacing:.2px}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);background:#0c0c0d;color:#fff;position:sticky;top:0;z-index:5}
+.top .mark{width:34px;height:34px;border-radius:8px;background:var(--red);display:grid;place-items:center;font:700 14px "DM Sans",sans-serif;color:#fff;flex:none}
+.top h1{font-size:24px;flex:1}
+.top .st{font-size:12px;color:#bbb;text-align:right}
+main{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=true]{color:var(--red)}
+.tabs .dot{position:relative}.tabs .dot b{position:absolute;top:-4px;right:-10px;background:var(--red);color:#fff;font-size:10px;border-radius:9px;padding:0 5px;line-height:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.sec h2{font-size:28px}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.when{font:700 21px/1 "DM Sans",sans-serif;width:86px;flex:none;white-space:nowrap}
+.when small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.grow{flex:1}
+.sub{color:var(--mute);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--line);white-space:nowrap}
+.pill.red{background:var(--redsoft);color:var(--red)}.pill.ok{color:var(--green)}.pill.warn{color:var(--amber)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font:700 clamp(28px,6vw,40px)/1 "DM Sans",sans-serif}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--red)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.empty{color:var(--mute);text-align:center;padding:22px 8px}
+.search{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--panel);font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;min-height:36px;padding:0 14px;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.punch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.punch i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);display:block}
+.punch i.used{background:var(--ink)}.punch i.owe{border-color:var(--red);background:var(--redsoft)}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+a{color:var(--red)}
+.back{background:none;border:0;color:var(--red);font-weight:600;min-height:44px;padding:0;cursor:pointer}
+.big{font:700 clamp(34px,7vw,48px)/1 "DM Sans",sans-serif}
+.note{white-space:pre-wrap;overflow-wrap:anywhere}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.wkwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);scroll-snap-type:x proximity}
+.wk{min-width:640px}
+.wkhead,.wkbody{display:grid;grid-template-columns:50px repeat(7,minmax(0,1fr))}
+.wkhead div{padding:8px 4px;font-size:13px;border-bottom:1px solid var(--line);text-align:center;scroll-snap-align:start}
+.wkhead .today{color:var(--red)}
+.wkbody{position:relative}
+.wktimes div{font-size:12px;color:var(--mute);text-align:right;padding:2px 6px 0 0;box-sizing:border-box;border-top:1px solid transparent}
+.wkcol{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--h))}
+.wkcol.today{background-color:var(--redsoft)}
+.blk{position:absolute;left:3px;right:3px;border:0;border-radius:8px;background:var(--red);color:#fff;text-align:left;padding:4px 6px;font-size:13px;line-height:1.25;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.blk b,.blk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk span{font-size:12px;opacity:.95}
+.blk.mk{background:var(--ink);color:var(--bg)}
+.blk.done{background:var(--line);color:var(--ink)}
+.blk.cx{background:transparent;border:1.5px dashed var(--mute);color:var(--mute)}
+.blk.brk{border-color:var(--green);color:var(--green)}
+.mt{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mt:last-child{border-bottom:0}
+.dots{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);display:inline-block}
+.dots i.d{background:var(--ink)}.dots i.c{border-color:var(--red);background:var(--redsoft)}.dots i.m{border-style:dashed}.dots i.b{border:2px dashed var(--green)}.dots i.x{background:var(--line);border-color:var(--line)}
+.dots i.f{outline:2px solid var(--red);outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.heat{width:100%;border-collapse:separate;border-spacing:4px;font-size:14px}
+.heat th{font-weight:600;color:var(--mute);font-size:12px;text-align:center}
+.heat th:first-child{text-align:left}
+.heat td{height:44px;border-radius:8px;text-align:center;font-weight:700;background:var(--bg)}
+.rank{display:grid;gap:10px;margin-top:12px}
+.rank div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline}
+.rank b{font:700 26px/1 "DM Sans",sans-serif}.rank .hot b{color:var(--red)}
+.rank .bar{grid-column:1/-1}
+</style>
+<div class="top"><img class="logo" src="logo.png" alt="TAB Sound &amp; Score"><div class="tt"><div class="logo-sub">lesson studio</div></div><div class="st" id="syncState">Loading…</div></div>
+<main id="view"><p class="empty">Loading your studio…</p></main>
+<nav class="tabs" id="tabs"></nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .box{background:var(--panel);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet .box{border-radius:18px}}
+.box h3{font-size:28px;margin-bottom:12px}
+.f{display:block;margin:10px 0}
+.f span{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px}
+.f textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.acts .btn{flex:1}
+.list-acts{display:grid;gap:8px}.list-acts .btn{width:100%;text-align:left}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px}
+</style>
+<div class="login" id="login" hidden>
+  <form id="loginForm" class="login-box">
+    <img src="logo.png" alt="TAB Sound &amp; Score" style="width:180px;height:auto;display:block;margin:0 auto 18px">
+    <label class="f"><span>Studio password</span><input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn red" type="submit" style="width:100%;margin-top:6px">Log in</button>
+    <p class="sub" id="loginErr" role="alert" style="min-height:20px;margin:10px 0 0;color:var(--red)"></p>
+  </form>
+</div>
+<style>.login{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}.login[hidden]{display:none}.login-box{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:28px 22px}</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+/* ===== MBD theme (matches the TAB Sound & Score business dashboard) ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0f0f10;--panel:#161618;--bg3:#1c1c1f;--bg4:#232326;--line:rgba(255,255,255,0.07);--line2:rgba(255,255,255,0.13);
+  --ink:#e8e8e8;--mute:#8a8a8a;--dim:#5a5a5e;--red:#d94040;--red2:#e85555;--redsoft:rgba(217,64,64,0.13);--glow:rgba(217,64,64,0.2);
+  --green:#2d9e5f;--amber:#d4870a;--purple:#8b5cf6;--r:10px;--rs:6px}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 'DM Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:'DM Sans',sans-serif;font-weight:600;letter-spacing:0}
+*::-webkit-scrollbar{width:6px;height:6px}*::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;gap:10px}
+.top .logo{height:30px;width:auto;display:block}
+.top .tt{flex:1}
+.logo-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:.18em;text-transform:uppercase}
+.top .st{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim)}
+.tabs{background:var(--panel);border-top:1px solid var(--line)}
+.tabs button{color:var(--mute);font-family:'DM Sans',sans-serif;font-weight:500}
+.tabs button[aria-current=true]{color:var(--red)}
+.tabs .dot b{font-family:'DM Mono',monospace;font-size:9px}
+.card,.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.sec h2{font-size:21px}
+.card h3{font-size:15px!important;font-weight:600}
+.stat{position:relative;overflow:hidden;padding:15px 17px}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--line)}
+.stat.hot::before{background:linear-gradient(90deg,var(--red),transparent)}
+.stat b{font:600 24px/1 'DM Sans',sans-serif}
+.stat span{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+.stat.hot b{color:var(--red)}
+.btn{background:var(--bg3);color:var(--ink);border:1px solid var(--line2);border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s}
+.btn:hover{background:var(--bg4)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 2px 10px var(--glow)}
+.btn.red:hover{background:var(--red2)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line2)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.row{border-bottom:1px solid var(--line)}
+.row:hover{background:rgba(255,255,255,0.015)}
+.when{font:600 16px/1.1 'DM Sans',sans-serif}
+.when small{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:.03em}
+.sub{color:var(--mute);font-size:13px}
+.pill{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;border-radius:20px;padding:3px 9px;background:rgba(255,255,255,0.06);color:var(--mute)}
+.pill.red{background:var(--redsoft);color:var(--red)}
+.pill.ok{background:rgba(45,158,95,0.12);color:var(--green)}
+.pill.warn{background:rgba(212,135,10,0.12);color:var(--amber)}
+.search,.f input,.f select,.f textarea{background:var(--bg3);border:1px solid var(--line);border-radius:var(--rs);color:var(--ink);font-family:'DM Sans',sans-serif}
+.search:focus,.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--red);outline:none}
+.f span{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:400}
+.chip{background:var(--bg3);border:1px solid var(--line);border-radius:var(--rs);color:var(--mute);font-family:'DM Sans',sans-serif;font-size:13px}
+.chip[aria-pressed=true]{background:var(--redsoft);color:var(--red);border-color:rgba(217,64,64,0.4)}
+.sheet{background:rgba(0,0,0,0.82);backdrop-filter:blur(3px)}
+.sheet .box{background:var(--panel);border:1px solid var(--line2)}
+.box h3{font-size:19px!important}
+.big{font:600 clamp(26px,5vw,32px)/1.1 'DM Sans',sans-serif}
+.punch i{border-color:var(--mute)}.punch i.used{background:var(--red);border-color:var(--red)}
+.bar{background:var(--bg3)}
+.kv dt{font-family:'DM Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);padding-top:2px}
+.toast{background:var(--bg4);color:var(--ink);border:1px solid var(--line2);font-size:13px}
+a,.back{color:var(--red)}
+.wkwrap{background:var(--panel);border-color:var(--line);border-radius:var(--r)}
+.wkhead div{font-family:'DM Mono',monospace;font-size:11px;color:var(--mute);border-color:var(--line)}
+.wkhead .today{color:var(--red)}
+.wktimes div{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim)}
+.wkcol{border-color:var(--line)}.wkcol.today{background-color:rgba(217,64,64,0.05)}
+.blk{border-radius:var(--rs);box-shadow:0 2px 8px var(--glow)}
+.blk.mk{background:var(--purple);color:#fff;box-shadow:none}
+.blk.done{background:var(--bg4);color:var(--mute);box-shadow:none}
+.blk.cx{box-shadow:none}
+.heat td{background:var(--bg3)}
+.heat th{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim)}
+.rank b{font:600 18px/1.1 'DM Sans',sans-serif}
+.dots i{border-color:var(--mute)}.dots i.d{background:var(--ink)}
+.legend{color:var(--dim);font-size:12px}
+@media(min-width:900px){
+  body{padding:0 0 0 238px}
+  .top{position:fixed;left:0;top:0;width:238px;height:128px;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 20px 16px;border-right:1px solid var(--line);z-index:7}
+  .top .logo{height:44px}
+  .top .tt{flex:none}
+  .top .st{text-align:left}
+  .tabs{top:128px;bottom:0;left:0;right:auto;width:238px;display:flex;flex-direction:column;gap:2px;padding:12px;border-top:0;border-right:1px solid var(--line)}
+  .tabs button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:38px;padding:0 10px;border-radius:var(--rs);font-size:13px;width:100%}
+  .tabs button svg{width:16px;height:16px}
+  .tabs button:hover{background:var(--bg3);color:var(--ink)}
+  .tabs button[aria-current=true]{background:var(--redsoft);box-shadow:inset 2px 0 0 var(--red)}
+  .tabs .dot b{right:auto;left:150px;top:-1px}
+  main{padding:30px 38px;max-width:1200px}
+  .toast{bottom:28px}
+}
+</style>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const localDate=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseLocal=s=>{if(!s)return null;const [d,t]=s.split('T');const [y,m,dd]=d.split('-').map(Number);const [h,mi]=(t||'00:00').split(':').map(Number);return new Date(y,m-1,dd,h||0,mi||0)};
+const toLocalStr=d=>localDate(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtTime=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const fmtDay=d=>d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+const money=n=>{const v=Math.round((+n||0)*100)/100;return '$'+v.toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
+const safeUrl=u=>(typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/api/files/')))?u:'';
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+
+/* ---------- state + storage ---------- */
+const S={students:{},leads:{},settings:{}};
+let mode='api';
+const LS='tab_studio_v2',PQ='tab_pending_v1';
+const writeChains={};
+let pending={};
+function applyRec(r){if(!r||!r.id)return;if(r.kind==='student')S.students[r.id]=r;else if(r.kind==='lead')S.leads[r.id]=r;else if(r.kind==='settings')S.settings=r}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({students:S.students,leads:S.leads,settings:S.settings}))}catch(e){}}
+function loadPending(){try{pending=JSON.parse(localStorage.getItem(PQ)||'{}')||{}}catch(e){pending={}}}
+function savePending(){try{localStorage.setItem(PQ,JSON.stringify(pending))}catch(e){}}
+async function api(path,opts){const r=await fetch('/api/'+path,Object.assign({credentials:'same-origin'},opts||{}));
+  if(r.status===401){showLogin();const e=new Error('auth');e.auth=true;throw e}
+  if(!r.ok){let m='Server error '+r.status;try{m=(await r.json()).error||m}catch(x){}throw new Error(m)}
+  return (r.headers.get('content-type')||'').includes('json')?r.json():r}
+let flushing=false;
+async function flush(){if(flushing)return;flushing=true;
+  try{for(const [id,p] of Object.entries(pending)){
+      if(p.op==='put')await api('records/'+encodeURIComponent(id),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(p.rec)});
+      else await api('records/'+encodeURIComponent(id),{method:'DELETE'});
+      if(pending[id]===p){delete pending[id];savePending()}}
+    setSync(Object.keys(pending).length?'Waiting to sync…':'Synced')}
+  catch(e){if(!e.auth)setSync('Offline · will sync')}
+  finally{flushing=false;if(Object.values(pending).length&&navigator.onLine)setTimeout(flush,15000)}}
+function save(rec){applyRec(rec);render();saveLocal();pending[rec.id]={op:'put',rec:JSON.parse(JSON.stringify(rec))};savePending();setSync('Saving…');flush()}
+function removeRec(rec){delete S.students[rec.id];delete S.leads[rec.id];render();saveLocal();pending[rec.id]={op:'del'};savePending();flush()}
+async function pull(){try{const d=await api('records');S.students={};S.leads={};S.settings={};(d.records||[]).forEach(applyRec);
+    for(const [id,p] of Object.entries(pending)){if(p.op==='put')applyRec(p.rec);else{delete S.students[id];delete S.leads[id]}}
+    saveLocal();setSync(Object.keys(pending).length?'Waiting to sync…':'Synced');if(!document.querySelector('#sheet.open'))render();return true}
+  catch(e){if(!e.auth)setSync('Offline · saved copy');return false}}
+const assets={upload:async file=>{const fd=new FormData();fd.append('file',file);return api('files',{method:'POST',body:fd})},delete:id=>api('files/'+encodeURIComponent(id),{method:'DELETE'})};
+function showLogin(){const l=$('#login');if(l.hidden){l.hidden=false;setTimeout(()=>$('#pw').focus(),50)}}
+function setSync(t){$('#syncState').textContent=t}
+
+/* ---------- lesson math ---------- */
+const STATUS={scheduled:'Scheduled',done:'Taken',noshow:'No-show',cxl_student:'Student cancelled',cxl_teacher:'I cancelled',brk:'Break week'};
+/* ---------- pricing + monthly billing ---------- */
+const SET=()=>Object.assign({inHr:80,onHr:50,perMonth:4,cancelHours:24,zelleTo:'760-613-4903'},S.settings||{});
+/* Recommended materials by instrument and age. Edit this list to match what you actually use. */
+const MATERIALS_BY={
+  everyone:['Music stand','Free metronome and tuner app (like Soundcorset or TonalEnergy)','Pencil and a folder for handouts'],
+  Saxophone:a=>[
+    'Alto saxophone (renting to start is totally fine)',
+    'Reeds, strength 2 or 2.5 (a box of 10)',
+    'Neck strap, cleaning swab, and a reed case',
+    a<18?'Essential Elements for Band, Alto Sax Book 1':'Essential Elements for Band, Alto Sax Book 1 (great for adults too)'
+  ].concat(a<9?['Note: alto sax can be a big instrument for kids under 9. We will talk about whether to start now or begin with piano.']:[]),
+  'Jazz improvisation':a=>['Jamey Aebersold Vol. 1, How to Play Jazz and Improvise (book + play-along)','The Real Book, Sixth Edition, in your instrument’s key (C, Bb or Eb), once you are past the basics'],
+  Piano:a=>[
+    'Keyboard with 88 weighted keys and a sustain pedal (a 61-key keyboard is OK for the first few months)',
+    a<=6?'Faber My First Piano Adventure, Book A':a<=10?'Faber Piano Adventures, Primer Level: Lesson Book and Theory Book':a<=17?'Faber Accelerated Piano Adventures for the Older Beginner, Lesson Book 1 and Theory Book 1':'Faber Adult Piano Adventures, All-in-One Lesson Book 1'
+  ],
+  Flute:a=>['Student flute (closed-hole is perfect to start, renting is fine)','Cleaning rod and a soft cloth','Essential Elements for Band, Flute Book 1'],
+  Clarinet:a=>['Bb clarinet (renting is fine)','Reeds, strength 2 or 2.5 (a box of 10)','Cork grease and a cleaning swab','Essential Elements for Band, Bb Clarinet Book 1'],
+  'Music production':a=>['A Mac or Windows computer that can run a DAW','Closed-back headphones','A DAW: Ableton Live 12 Intro is plenty to start (free 30-day trial). Any DAW you already own works too.','Optional: a small MIDI keyboard (25 or 49 keys)'],
+  Composition:a=>['MuseScore Studio (free notation software)','Staff paper notebook','Optional: any DAW for mockups (Ableton, Logic, GarageBand, Reaper)']
+};
+function materialsFor(instruments,ageStr){
+  const a=/18|adult/i.test(ageStr||'')?18:/under/i.test(ageStr||'')?4:(parseInt(ageStr)||12);
+  const out=[];(instruments||[]).forEach(i=>{const f=MATERIALS_BY[i];if(typeof f==='function')out.push({group:i,items:f(a)})});
+  if(out.length)out.push({group:'Everyone',items:MATERIALS_BY.everyone});
+  return out;
+}
+
+const isOnline=s=>s.mode==='online';
+function autoPrice(mode,len){const hr=mode==='online'?SET().onHr:SET().inHr;return Math.round(hr*(+len||30)/60*100)/100}
+function lessonPrice(s){return (s.rateCustom!==''&&s.rateCustom!=null&&!isNaN(+s.rateCustom))?+s.rateCustom:autoPrice(s.mode,s.lengthMin)}
+const WD=[[1,'Monday'],[2,'Tuesday'],[3,'Wednesday'],[4,'Thursday'],[5,'Friday'],[6,'Saturday'],[0,'Sunday']];
+const wdName=n=>(WD.find(w=>w[0]===+n)||[,''])[1];
+const mKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const mLabel=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString([], {month:'long',year:'numeric'})};
+const mShort=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString([], {month:'short'})};
+const addMonth=(k,n)=>{const [y,m]=k.split('-').map(Number);return mKey(new Date(y,m-1+n,1))};
+function occurrences(k,wd){const [y,m]=k.split('-').map(Number);const out=[];const d=new Date(y,m-1,1);while(d.getMonth()===m-1){if(d.getDay()===+wd)out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
+const hasSlot=s=>s.regDay!==''&&s.regDay!=null&&!!s.regTime;
+const isMonthly=s=>s.billing==='monthly';
+function planFor(s,k){/* what this month looks like for this student, set up or not */
+  const occ=hasSlot(s)?occurrences(k,s.regDay):[];
+  const start=s.started?startOfDay(parseLocal(s.started)):null;
+  const ok=d=>!start||d>=start;
+  const regular=occ.slice(0,SET().perMonth).filter(ok);
+  const fifth=occ.length>SET().perMonth&&ok(occ[SET().perMonth])?occ[SET().perMonth]:null;
+  const m=(s.months||{})[k]||null;
+  return {occ,regular,fifth,charge:m&&m.charge!=null?m.charge:Math.round(regular.length*lessonPrice(s)*100)/100,lessons:m&&m.lessons!=null?m.lessons:regular.length,m};
+}
+function setupMonth(rec,k){/* mutates a cloned record */
+  if(!hasSlot(rec))return false;
+  rec.lessons=rec.lessons||[];rec.months=rec.months||{};
+  const p=planFor(rec,k);const [hh,mm]=rec.regTime.split(':').map(Number);
+  const onDay=d=>rec.lessons.find(l=>l.at.slice(0,10)===localDate(d));
+  p.regular.forEach(d=>{if(!onDay(d)){const x=new Date(d);x.setHours(hh,mm);rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:'scheduled',makeup:false,month:k})}});
+  let fifth=null;
+  if(p.fifth&&!onDay(p.fifth)){const x=new Date(p.fifth);x.setHours(hh,mm);const owed=counts(rec).makeupOwed>0;
+    rec.lessons.push({id:uid('l'),at:toLocalStr(x),min:+rec.lengthMin||30,status:owed?'scheduled':'brk',makeup:owed,fifth:true,month:k});fifth=owed?'makeup':'break'}
+  const prev=rec.months[k]||{};
+  rec.months[k]=Object.assign({charge:p.charge,lessons:p.regular.length,paid:false},prev,{setup:true,fifthDate:p.fifth?localDate(p.fifth):null});
+  return true;
+}
+function fifthLesson(s,k){return (s.lessons||[]).find(l=>l.fifth&&l.at.slice(0,7)===k)}
+function creditLedger(s){
+  const L=[...(s.lessons||[])].sort((a,b)=>a.at.localeCompare(b.at));
+  const cr=L.filter(l=>(l.status==='cxl_teacher'||l.status==='cxl_student')&&l.credit);
+  const mk=L.filter(l=>l.makeup&&['scheduled','done','noshow'].includes(l.status));
+  return cr.map((c,i)=>({c,m:mk[i]||null})).concat(mk.slice(cr.length).map(m=>({c:null,m})));
+}
+
+function counts(s){
+  const L=s.lessons||[],P=s.payments||[];
+  const paid=P.reduce((a,p)=>a+(+p.lessons||0),0);
+  const paidAmt=P.reduce((a,p)=>a+(+p.amount||0),0);
+  const used=L.filter(l=>!l.trial&&(l.status==='done'||l.status==='noshow'||(l.status==='cxl_student'&&!l.credit))).length;
+  const taken=L.filter(l=>l.status==='done').length;
+  const credits=L.filter(l=>(l.status==='cxl_teacher'||l.status==='cxl_student')&&l.credit).length;
+  const makeupsBooked=L.filter(l=>l.makeup&&(l.status==='scheduled'||l.status==='done'||l.status==='noshow')).length;
+  const makeupOwed=Math.max(0,credits-makeupsBooked);
+  const upcoming=L.filter(l=>l.status==='scheduled'&&parseLocal(l.at)>=startOfDay()).length;
+  const pastDue=L.filter(l=>l.status==='scheduled'&&parseLocal(l.at)<startOfDay()).length;
+  return {paid,paidAmt,used,taken,remaining:paid-used,makeupOwed,upcoming,pastDue};
+}
+function startOfDay(d=new Date()){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function allLessons(){const out=[];for(const s of Object.values(S.students))for(const l of (s.lessons||[]))out.push({s,l,d:parseLocal(l.at)});return out.sort((a,b)=>a.d-b.d)}
+const fullName=s=>((s.first||'')+' '+(s.last||'')).trim()||'Unnamed student';
+
+/* ---------- router ---------- */
+let tab='home',detailId=null,schedWeek=0,schedMode='grid',demandSax=false,stuFilter='active',stuQuery='',leadFilter='open';
+const TABS=[['home','Today','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],['schedule','Schedule','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5'],['students','Students','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5'],['leads','Sign-ups','M4 4h16v16H4zM4 9h16M9 14h6'],['money','Money','M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6']];
+function renderTabs(){
+  const newLeads=Object.values(S.leads).filter(l=>l.status==='new').length;
+  $('#tabs').innerHTML=TABS.map(([k,label,d])=>`<button data-tab="${k}" aria-current="${tab===k}"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${k==='leads'&&newLeads?`<b>${newLeads}</b>`:''}</span>${label}</button>`).join('');
+}
+function go(t){tab=t;detailId=null;try{location.hash=t}catch(e){}render();window.scrollTo(0,0)}
+function render(){renderTabs();const v=$('#view');
+  if(detailId&&S.students[detailId]){v.innerHTML=viewStudent(S.students[detailId]);return}
+  v.innerHTML=({home:viewHome,schedule:viewSchedule,students:viewStudents,leads:viewLeads,money:viewMoney}[tab]||viewHome)();
+}
+
+/* ---------- views ---------- */
+function lessonRow(s,l){const d=parseLocal(l.at);const past=l.status==='scheduled'&&d<startOfDay();
+  const tag=l.status==='scheduled'?(past?'<span class="pill warn">Needs marking</span>':''):`<span class="pill ${l.status==='done'?'ok':(l.credit?'red':'')}">${esc(STATUS[l.status])}${l.credit?' · makeup credit':''}</span>`;
+  return `<div class="row" tabindex="0" data-act="lesson" data-sid="${esc(s.id)}" data-lid="${esc(l.id)}"><div class="when">${esc(fmtTime(d))}<small>${esc(fmtDay(d))}</small></div><div class="grow"><b>${esc(fullName(s))}</b>${l.makeup?' <span class="pill red">Makeup</span>':''}${l.trial?' <span class="pill ok">Free trial</span>':''}<div class="sub">${esc(s.instrument||'Lesson')} · ${esc(l.min||s.lengthMin||30)} min${l.note?' · '+esc(l.note):''}</div>${tag?'<div style="margin-top:4px">'+tag+'</div>':''}</div></div>`}
+
+function viewHome(){
+  const now=startOfDay(),wk=new Date(now);wk.setDate(wk.getDate()+7);
+  const L=allLessons();
+  const today=L.filter(x=>x.l.status==='scheduled'&&localDate(x.d)===localDate(now));
+  const week=L.filter(x=>x.l.status==='scheduled'&&x.d>=new Date(now.getTime()+864e5)&&x.d<wk);
+  const unmarked=L.filter(x=>x.l.status==='scheduled'&&x.d<now);
+  const studs=Object.values(S.students).filter(s=>s.status!=='former');
+  const owe=studs.map(s=>({s,c:counts(s)})).filter(x=>x.c.remaining<0||(!isMonthly(x.s)&&x.c.remaining===0&&x.c.upcoming>0));
+  const mk=studs.map(s=>({s,c:counts(s)})).filter(x=>x.c.makeupOwed>0);
+  const newLeads=Object.values(S.leads).filter(l=>l.status==='new');
+  const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
+  const monthCash=studs.concat(Object.values(S.students).filter(s=>s.status==='former')).flatMap(s=>s.payments||[]).filter(p=>parseLocal(p.date)>=monthStart).reduce((a,p)=>a+(+p.amount||0),0);
+  const first=Object.keys(S.students).length===0;
+  return `
+  ${first?`<div class="card"><h2 style="font-size:30px">Welcome to your studio</h2><p class="sub">Start by adding a student, or import the people who signed up from your flyer on the Sign-ups tab.</p><div class="acts"><button class="btn red" data-act="newStudent">Add a student</button><button class="btn ghost" data-act="tab" data-t="leads">Go to sign-ups</button></div></div>`:''}
+  <div class="stats">
+    <div class="stat"><b>${today.length}</b><span>lessons today</span></div>
+    <div class="stat"><b>${studs.filter(s=>s.status==='active').length}</b><span>active students</span></div>
+    <div class="stat ${mk.length?'hot':''}"><b>${mk.reduce((a,x)=>a+x.c.makeupOwed,0)}</b><span>makeups to book</span></div>
+    <div class="stat"><b>${esc(money(monthCash))}</b><span>paid this month</span></div>
+  </div>
+  <div class="grid2"><div>
+  <div class="sec"><h2>Today</h2><button class="btn red sm" data-act="newLesson">+ Lesson</button></div>
+  <div class="card">${today.length?today.map(x=>lessonRow(x.s,x.l)).join(''):'<p class="empty">No lessons today.</p>'}</div>
+  ${unmarked.length?`<div class="sec"><h2>Mark these</h2><span class="sub">past lessons still open</span></div><div class="card">${unmarked.slice(-12).map(x=>lessonRow(x.s,x.l)).join('')}</div>`:''}
+  <div class="sec"><h2>Next 7 days</h2></div>
+  <div class="card">${week.length?week.map(x=>lessonRow(x.s,x.l)).join(''):'<p class="empty">Nothing booked this week yet.</p>'}</div>
+  </div><div>
+  <div class="sec"><h2>Needs attention</h2></div>
+  <div class="card">
+   ${newLeads.length?`<div class="row" data-act="tab" data-t="leads" tabindex="0"><div class="grow"><b>${newLeads.length} new sign-up${newLeads.length>1?'s':''}</b><div class="sub">Reach out while they are still excited</div></div><span class="pill red">New</span></div>`:''}
+   ${mk.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.makeupOwed} makeup lesson${x.c.makeupOwed>1?'s':''} to schedule</div></div><span class="pill red">Makeup</span></div>`).join('')}
+   ${owe.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${x.c.remaining<0?`Owes for ${-x.c.remaining} lesson${x.c.remaining<-1?'s':''}`:'Out of paid lessons, has lessons booked'}</div></div><span class="pill warn">Payment</span></div>`).join('')}
+   ${(()=>{const k=mKey(new Date()),nk=addMonth(k,1);const ms=studs.filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s));const due=ms.filter(s=>(s.months||{})[k]&&!(s.months||{})[k].paid);const unset=ms.filter(s=>!(s.months||{})[k]);const nextUnset=new Date().getDate()>=20?ms.filter(s=>!(s.months||{})[nk]):[];
+      return (due.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>${due.length} monthly payment${due.length>1?'s':''} due</b><div class="sub">${esc(due.map(fullName).join(', '))}</div></div><span class="pill red">Billing</span></div>`:'')
+      +(unset.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>Set up ${esc(mLabel(k))}</b><div class="sub">${unset.length} student${unset.length>1?'s':''} not booked yet</div></div><span class="pill warn">Billing</span></div>`:'')
+      +(nextUnset.length?`<div class="row" data-act="tab" data-t="money" tabindex="0"><div class="grow"><b>Get ${esc(mLabel(nk))} ready</b><div class="sub">Book it so invoices go out on the 1st</div></div><span class="pill">Billing</span></div>`:'')})()}
+   ${!newLeads.length&&!mk.length&&!owe.length?'<p class="empty">All caught up.</p>':''}
+  </div></div></div>`;
+}
+
+function viewSchedule(){
+  const base=startOfDay();const dow=(base.getDay()+6)%7;const mon=new Date(base);mon.setDate(base.getDate()-dow+schedWeek*7);
+  const end=new Date(mon);end.setDate(mon.getDate()+7);
+  const L=allLessons().filter(x=>x.d>=mon&&x.d<end);
+  let html=`<div class="sec"><h2>Week of ${esc(mon.toLocaleDateString([], {month:'short',day:'numeric'}))}</h2><button class="btn red sm" data-act="newLesson">+ Lesson</button></div>
+  <div class="chips"><button class="chip" data-act="wk" data-d="-1" aria-label="Previous week">‹ Prev</button><button class="chip" data-act="wk" data-d="0" aria-pressed="${schedWeek===0}">This week</button><button class="chip" data-act="wk" data-d="1" aria-label="Next week">Next ›</button><span style="flex:1"></span><button class="chip" data-act="sm" data-m="grid" aria-pressed="${schedMode==='grid'}">Blocks</button><button class="chip" data-act="sm" data-m="list" aria-pressed="${schedMode==='list'}">List</button></div>`;
+  if(schedMode==='grid')return html+weekGrid(mon,L)+`<div class="legend"><span><i style="background:var(--red)"></i>Booked</span><span><i style="background:var(--purple)"></i>Makeup</span><span><i style="background:var(--line)"></i>Taken</span><span><i style="border:1.5px dashed var(--mute)"></i>Cancelled</span><span><i style="border:1.5px dashed var(--green)"></i>5th-week break</span><span>Tap a block for address and actions</span></div>`;
+  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const ds=localDate(d);const day=L.filter(x=>localDate(x.d)===ds);
+    html+=`<div class="card"><h3 style="font-size:22px;margin-bottom:4px">${esc(d.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}))}${ds===localDate()?' <span class="pill red">Today</span>':''}</h3>${day.length?day.map(x=>lessonRow(x.s,x.l)).join(''):'<p class="sub" style="margin:6px 0 0">Open</p>'}</div>`}
+  return html;
+}
+const HOUR_H=88;
+function weekGrid(mon,L){
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+  let sh=L.length?24:12,eh=L.length?0:20;
+  L.forEach(x=>{const st=x.d.getHours();const en=Math.ceil((x.d.getHours()*60+x.d.getMinutes()+(+x.l.min||30))/60);if(st<sh)sh=st;if(en>eh)eh=Math.min(24,en)});
+  sh=Math.max(0,Math.min(sh,12));eh=Math.max(eh,Math.min(24,sh+8),20);
+  const hours=[];for(let h=sh;h<eh;h++)hours.push(h);
+  const lab=h=>new Date(2000,0,1,h).toLocaleTimeString([], {hour:'numeric'});
+  const today=localDate();
+  return `<div class="wkwrap"><div class="wk">
+   <div class="wkhead"><div></div>${days.map(d=>`<div class="${localDate(d)===today?'today':''}"><b>${esc(d.toLocaleDateString([], {weekday:'short'}))}</b> ${d.getDate()}</div>`).join('')}</div>
+   <div class="wkbody" style="height:${(eh-sh)*HOUR_H}px;--h:${HOUR_H}px"><div class="wktimes">${hours.map(h=>`<div style="height:${HOUR_H}px">${esc(lab(h))}</div>`).join('')}</div>
+   ${days.map(d=>{const ds=localDate(d);return `<div class="wkcol ${ds===today?'today':''}">${L.filter(x=>localDate(x.d)===ds).map(x=>{
+      const top=((x.d.getHours()-sh)*60+x.d.getMinutes())/60*HOUR_H+1;const ht=Math.max(40,(+x.l.min||30)/60*HOUR_H-3);
+      const cls=x.l.status==='scheduled'?(x.l.makeup?'mk':''):(x.l.status==='done'||x.l.status==='noshow'?'done':(x.l.status==='brk'?'cx brk':'cx'));
+      return `<button class="blk ${cls}" style="top:${top}px;height:${ht}px" data-act="lesson" data-sid="${esc(x.s.id)}" data-lid="${esc(x.l.id)}" aria-label="${esc(fullName(x.s)+', '+fmtDay(x.d)+' '+fmtTime(x.d))}"><b>${esc(fullName(x.s))}</b><span>${x.l.status==='brk'?'Break week':(x.l.trial?'Free trial · ':'')+(x.l.makeup?'Makeup · ':'')+esc(fmtTime(x.d))+' · '+esc(x.s.instrument||'Lesson')}</span></button>`}).join('')}</div>`}).join('')}
+   </div></div></div>`;
+}
+
+function viewStudents(){
+  const q=stuQuery.toLowerCase();
+  const list=Object.values(S.students).filter(s=>(stuFilter==='all'||s.status===stuFilter)&&(!q||[fullName(s),s.instrument,s.guardianName,s.phone,s.email].join(' ').toLowerCase().includes(q))).sort((a,b)=>fullName(a).localeCompare(fullName(b)));
+  return `<div class="sec"><h2>Students</h2><button class="btn red sm" data-act="newStudent">+ Student</button></div>
+  <input class="search" id="stuSearch" placeholder="Search name, parent, instrument, phone" value="${esc(stuQuery)}" aria-label="Search students">
+  <div class="chips">${[['active','Active'],['paused','Paused'],['former','Former'],['all','All']].map(([k,l])=>`<button class="chip" data-act="sf" data-f="${k}" aria-pressed="${stuFilter===k}">${l}</button>`).join('')}</div>
+  <div class="card">${list.length?list.map(s=>{const c=counts(s);return `<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${esc(s.instrument||'No instrument set')}${s.guardianName?' · parent '+esc(s.guardianName):''}</div></div>${c.makeupOwed?`<span class="pill red">${c.makeupOwed} makeup</span>`:''}<span class="pill ${c.remaining<0?'red':c.remaining===0?'warn':'ok'}">${c.remaining<0?'owes '+(-c.remaining):c.remaining+' left'}</span></div>`}).join(''):'<p class="empty">No students here yet.</p>'}</div>`;
+}
+
+function viewStudent(s){
+  const c=counts(s);const L=[...(s.lessons||[])].sort((a,b)=>parseLocal(b.at)-parseLocal(a.at));
+  const up=L.filter(l=>l.status==='scheduled').reverse(),past=L.filter(l=>l.status!=='scheduled');
+  const P=[...(s.payments||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const N=[...(s.notes||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const cardSize=Math.min(Math.max(c.paid,c.used,1),24);
+  let punches='';for(let i=0;i<cardSize;i++)punches+=`<i class="${i<c.used?(i<c.paid?'used':'owe'):''}"></i>`;
+  const tel=s.phone?`<a href="tel:${esc(s.phone.replace(/[^0-9+]/g,''))}">${esc(s.phone)}</a> · <a href="sms:${esc(s.phone.replace(/[^0-9+]/g,''))}">text</a>`:'';
+  const gtel=s.guardianPhone?`<a href="tel:${esc(s.guardianPhone.replace(/[^0-9+]/g,''))}">${esc(s.guardianPhone)}</a>`:'';
+  return `<button class="back" data-act="back">‹ Students</button>
+  <div class="card"><div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="grow"><h2 class="big">${esc(fullName(s))}</h2><div class="sub">${esc(s.instrument||'')}${s.level?' · '+esc(s.level):''} · <span class="pill">${esc(s.status||'active')}</span></div></div><button class="btn ghost sm" data-act="editStudent" data-sid="${esc(s.id)}">Edit</button></div>
+   <div class="punch" aria-label="${c.used} of ${c.paid} paid lessons used">${punches}</div>
+   <div class="sub">${c.used} used of ${c.paid} paid · <b style="color:${c.remaining<0?'var(--red)':'inherit'}">${c.remaining<0?'owes for '+(-c.remaining):c.remaining+' remaining'}</b>${c.makeupOwed?` · <b style="color:var(--red)">${c.makeupOwed} makeup owed</b>`:''}${c.upcoming?` · ${c.upcoming} booked`:''}</div>
+   ${isMonthly(s)?planSummary(s):''}
+   <div class="acts"><button class="btn red sm" data-act="newLesson" data-sid="${esc(s.id)}">Book lesson</button>${c.makeupOwed?`<button class="btn sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book makeup</button>`:''}<button class="btn ghost sm" data-act="newPayment" data-sid="${esc(s.id)}">Record payment</button></div></div>
+  <div class="grid2"><div>
+   ${isMonthly(s)?monthTracker(s):''}
+   ${creditCard(s)}
+   ${materialsCard(s)}
+   <div class="card"><h3 style="font-size:22px">Contact</h3><dl class="kv">
+    ${s.phone?`<dt>Phone</dt><dd>${tel}</dd>`:''}${s.email?`<dt>Email</dt><dd><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></dd>`:''}
+    ${s.guardianName?`<dt>Parent</dt><dd>${esc(s.guardianName)}${s.guardianRel?' ('+esc(s.guardianRel)+')':''}</dd>`:''}${gtel?`<dt>Parent phone</dt><dd>${gtel}</dd>`:''}${s.guardianEmail?`<dt>Parent email</dt><dd><a href="mailto:${esc(s.guardianEmail)}">${esc(s.guardianEmail)}</a></dd>`:''}
+    ${s.address?`<dt>Address</dt><dd>${esc(s.address)}</dd>`:''}${s.location?`<dt>Lessons at</dt><dd>${esc(s.location)}</dd>`:''}
+    <dt>Price</dt><dd>${esc(money(lessonPrice(s)))} / ${esc(s.lengthMin||30)} min · ${isOnline(s)?'online':'in person'}${isMonthly(s)?' · '+esc(money(lessonPrice(s)*SET().perMonth))+'/mo':''}</dd>${s.regular?`<dt>Weekly slot</dt><dd>${esc(s.regular)}</dd>`:''}
+    ${s.age?`<dt>Age</dt><dd>${esc(s.age)}</dd>`:''}${s.started?`<dt>Started</dt><dd>${esc(s.started)}</dd>`:''}${s.source?`<dt>Found me via</dt><dd>${esc(s.source)}</dd>`:''}
+   </dl>${!s.phone&&!s.email&&!s.guardianPhone?'<p class="sub">No contact info yet. Tap Edit to add it.</p>':''}</div>
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:22px">Upcoming</h3></div>${up.length?up.map(l=>lessonRow(s,l)).join(''):'<p class="sub">Nothing booked.</p>'}</div>
+   <div class="card"><h3 style="font-size:22px">Lesson history</h3>${past.length?past.slice(0,40).map(l=>lessonRow(s,l)).join(''):'<p class="sub">No lessons yet.</p>'}</div>
+  </div><div>
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px">Notes</h3><button class="btn ghost sm" data-act="newNote" data-sid="${esc(s.id)}">+ Note</button></div>${N.length?N.map(n=>`<div class="row" style="cursor:default;align-items:flex-start"><div class="grow"><div class="sub">${esc(n.date)}</div><div class="note">${esc(n.text)}</div></div><button class="btn ghost sm" data-act="delNote" data-sid="${esc(s.id)}" data-nid="${esc(n.id)}" aria-label="Delete note">✕</button></div>`).join(''):'<p class="sub">Practice goals, repertoire, what you covered.</p>'}</div>
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px">Files</h3>${assets?`<label class="btn ghost sm" style="display:inline-flex;align-items:center">+ Upload<input type="file" id="fileUp" data-sid="${esc(s.id)}" hidden></label>`:''}</div>${(s.files||[]).length?(s.files||[]).map(f=>{const u=safeUrl(f.url);return `<div class="row" style="cursor:default"><div class="grow">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.name)}</a>`:esc(f.name)}<div class="sub">${esc(f.date)}</div></div><button class="btn ghost sm" data-act="delFile" data-sid="${esc(s.id)}" data-fid="${esc(f.id)}" aria-label="Remove file">✕</button></div>`}).join(''):`<p class="sub">${assets?'Sheet music, practice charts, PDFs, photos (1.5 MB max each).':'File uploads work when this page is opened on claude.ai while signed in.'}</p>`}</div>
+   <div class="card"><h3 style="font-size:22px">Payments</h3>${P.length?P.map(p=>`<div class="row" data-act="editPayment" data-sid="${esc(s.id)}" data-pid="${esc(p.id)}" tabindex="0"><div class="grow"><b>${esc(money(p.amount))}</b> <span class="sub">for ${esc(p.lessons)} lesson${+p.lessons===1?'':'s'}</span><div class="sub">${esc(p.date)}${p.method?' · '+esc(p.method):''}${p.note?' · '+esc(p.note):''}</div></div></div>`).join(''):'<p class="sub">No payments yet.</p>'}<p class="sub" style="margin-bottom:0">Total paid: <b>${esc(money(c.paidAmt))}</b></p></div>
+  </div></div>`;
+}
+
+function planSummary(s){
+  const k=mKey(new Date());const p=planFor(s,k);const c=counts(s);
+  if(!hasSlot(s))return `<p class="sub" style="margin:10px 0 0"><b>Monthly plan:</b> set a weekly day and time (Edit) so I can book the month.</p>`;
+  const st=!p.m?'<span class="pill">Not set up</span>':p.m.paid?'<span class="pill ok">Paid</span>':'<span class="pill red">Due</span>';
+  return `<p class="sub" style="margin:10px 0 0"><b>${esc(mLabel(k))}:</b> ${esc(money(p.charge))} for ${p.lessons} lesson${p.lessons===1?'':'s'} ${st}${p.fifth?` · 5th week ${esc(fmtDay(p.fifth))}`:''}</p>`;
+}
+function monthTracker(s){
+  const now=mKey(new Date());const keys=new Set([now,addMonth(now,1)]);
+  Object.keys(s.months||{}).forEach(k=>keys.add(k));(s.lessons||[]).forEach(l=>keys.add(l.at.slice(0,7)));
+  const list=[...keys].filter(k=>k>=addMonth(now,-11)&&k<=addMonth(now,2)).sort().reverse();
+  const row=k=>{const p=planFor(s,k);const L=(s.lessons||[]).filter(l=>l.at.slice(0,7)===k).sort((a,b)=>a.at.localeCompare(b.at));
+    const dot=l=>{const c=l.status==='done'?'d':l.status==='noshow'?'d':l.status==='brk'?'b':(l.status.startsWith('cxl')?(l.credit?'c':'x'):'');return `<i class="${c} ${l.makeup?'m':''} ${l.fifth?'f':''}" title="${esc(fmtDay(parseLocal(l.at))+': '+(l.status==='brk'?'Break week':(l.makeup?'Makeup, ':'')+STATUS[l.status]))}"></i>`};
+    const f=fifthLesson(s,k);
+    const fifthTxt=p.fifth?(f?(f.status==='brk'?'<span class="pill ok">5th: break</span>':f.makeup?'<span class="pill red">5th: makeup</span>':'<span class="pill">5th: lesson</span>'):'<span class="pill">5 weeks</span>'):'';
+    const pay=!p.m?(k>=now?`<button class="btn ghost sm" data-act="setupMonth" data-sid="${esc(s.id)}" data-k="${k}">Set up</button>`:'<span class="sub">no plan</span>'):p.m.paid?`<button class="btn ghost sm" data-act="unpay" data-sid="${esc(s.id)}" data-k="${k}" title="Tap to undo">Paid ✓</button>`:`<button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">${esc(money(p.charge))} due</button>`;
+    return `<div class="mt"><b>${esc(mShort(k))}<small style="display:block;font-weight:400;color:var(--mute);font-size:12px">${k.slice(0,4)}</small></b><div><div class="dots">${L.map(dot).join('')||'<span class="sub">no lessons</span>'}</div><div style="margin-top:4px">${fifthTxt}</div></div>${pay}</div>`};
+  return `<div class="card"><h3 style="font-size:22px">Monthly plan</h3><p class="sub" style="margin:4px 0 6px">${hasSlot(s)?esc(s.regular)+' · ':''}${esc(money(lessonPrice(s)*SET().perMonth))} on the 1st for ${SET().perMonth} lessons</p>
+   <div class="legend" style="margin:4px 0"><span><i style="background:var(--ink);border-radius:50%"></i>Taken</span><span><i style="border:2px solid var(--ink);border-radius:50%"></i>Booked</span><span><i style="background:var(--redsoft);border:2px solid var(--red);border-radius:50%"></i>Cancelled, credit</span><span><i style="border:2px dashed var(--green);border-radius:50%"></i>Break</span><span>Red ring = 5th week</span></div>
+   ${list.map(row).join('')}</div>`;
+}
+function creditCard(s){
+  const led=creditLedger(s);const c=counts(s);
+  if(!led.length)return `<div class="card"><h3 style="font-size:22px">Makeup credits</h3><p class="sub">No credits yet. Cancel a lesson with "I cancelled" or "give a makeup" and it lands here.</p></div>`;
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px">Makeup credits</h3><span class="pill ${c.makeupOwed?'red':'ok'}">${c.makeupOwed} open</span></div>
+  ${led.slice().reverse().map(({c:cr,m})=>`<div class="row" style="cursor:default"><div class="grow">${cr?`<b>${esc(fmtDay(parseLocal(cr.at)))}</b> <span class="sub">${cr.status==='cxl_teacher'?'I cancelled':'Student cancelled'}</span>`:'<b>Extra makeup</b> <span class="sub">(no credit matched)</span>'}<div class="sub">${m?(m.status==='scheduled'?'Makeup booked '+esc(fmtDay(parseLocal(m.at))):'Made up '+esc(fmtDay(parseLocal(m.at))))+(m.fifth?' (5th week)':''):'Not made up yet'}</div></div><span class="pill ${!m?'red':m.status==='scheduled'?'warn':'ok'}">${!m?'Open':m.status==='scheduled'?'Booked':'Used'}</span></div>`).join('')}
+  ${c.makeupOwed?`<div class="acts"><button class="btn sm" data-act="newLesson" data-sid="${esc(s.id)}" data-mk="1">Book a makeup</button></div>`:''}</div>`;
+}
+function billingCard(){
+  const k=mKey(new Date()),nk=addMonth(k,1);
+  const studs=Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)).sort((a,b)=>fullName(a).localeCompare(fullName(b)));
+  if(!studs.length)return `<div class="card"><h3 style="font-size:24px">Monthly billing</h3><p class="sub">No students on a monthly plan yet. Set Billing to "Monthly plan" and pick a weekly day and time on a student.</p></div>`;
+  const rows=studs.map(s=>({s,p:planFor(s,k)}));
+  const expected=rows.reduce((a,x)=>a+x.p.charge,0),got=rows.filter(x=>x.p.m&&x.p.m.paid).reduce((a,x)=>a+x.p.charge,0);
+  const needK=studs.filter(s=>hasSlot(s)&&!(s.months||{})[k]).length,needNK=studs.filter(s=>hasSlot(s)&&!(s.months||{})[nk]).length;
+  const noSlot=studs.filter(s=>!hasSlot(s));
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h3 style="font-size:24px">${esc(mLabel(k))} billing</h3><p class="sub" style="margin:4px 0 0">${esc(money(got))} of ${esc(money(expected))} collected</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${needK?`<button class="btn red sm" data-act="setupAll" data-k="${k}">Set up ${esc(mShort(k))} (${needK})</button>`:''}${needNK?`<button class="btn ghost sm" data-act="setupAll" data-k="${nk}">Set up ${esc(mShort(nk))} (${needNK})</button>`:''}</div></div>
+  <div class="bar" style="margin:10px 0 4px"><i style="width:${expected?(got/expected*100).toFixed(0):0}%"></i></div>
+  ${rows.map(({s,p})=>`<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${p.lessons} lesson${p.lessons===1?'':'s'} · ${esc(isOnline(s)?'online':'in person')} ${esc(s.lengthMin)} min${p.fifth?' · 5 weeks':''}</div></div>${!p.m?'<span class="pill">Not set up</span>':p.m.paid?'<span class="pill ok">Paid</span>':`<button class="btn ghost sm" data-act="remind" data-sid="${esc(s.id)}" data-k="${k}">Send bill</button><button class="btn red sm" data-act="payMonth" data-sid="${esc(s.id)}" data-k="${k}">${esc(money(p.charge))}</button>`}</div>`).join('')}
+  ${noSlot.length?`<p class="sub" style="margin-bottom:0">Needs a weekly day and time first: ${noSlot.map(s=>esc(fullName(s))).join(', ')}</p>`:''}</div>
+  ${fifthForecast(studs)}`;
+}
+function fifthForecast(studs){
+  const k=mKey(new Date());const out=[];
+  for(let i=0;i<4;i++){const mk=addMonth(k,i);studs.filter(hasSlot).forEach(s=>{const p=planFor(s,mk);if(!p.fifth||p.fifth<startOfDay())return;const f=fifthLesson(s,mk);const c=counts(s);
+    const verdict=f?(f.status==='brk'?['Break','ok']:['Makeup','red']):(c.makeupOwed>0?['Makeup (if credit still open)','red']:['Break unless a credit comes up','']);
+    out.push(`<div class="row" data-act="open" data-sid="${esc(s.id)}" tabindex="0"><div class="when" style="width:70px">${esc(mShort(mk))}<small>${esc(fmtDay(p.fifth))}</small></div><div class="grow"><b>${esc(fullName(s))}</b><div class="sub">${c.makeupOwed} open credit${c.makeupOwed===1?'':'s'}</div></div><span class="pill ${verdict[1]}">${esc(verdict[0])}</span></div>`)})}
+  return `<div class="card"><h3 style="font-size:22px">Fifth weeks coming up</h3><p class="sub" style="margin:4px 0 6px">Students with a credit get a makeup that week. Everyone else gets a break.</p>${out.join('')||'<p class="sub">No fifth weeks in the next few months.</p>'}</div>`;
+}
+function payMonthForm(sid,k){
+  const s=S.students[sid];const p=planFor(s,k);
+  openSheet(`<h3>Payment received</h3><p class="sub" style="margin-top:-6px">${esc(fullName(s))} · ${esc(mLabel(k))} · ${p.lessons} lessons</p>
+  <div class="two">${fld('amount','Amount ($)',p.charge,'number','min="0" step="0.01" inputmode="decimal"')}${sel('method','Method',['Zelle','Venmo','Cash','Check','Card','Other'],s.payMethod||'Zelle')}</div>
+  ${fld('date','Date',localDate(),'date')}
+  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Mark paid</button></div>`);
+  sheetSubmit=()=>{const f=formData();const rec=JSON.parse(JSON.stringify(s));rec.months=rec.months||{};
+    if(!rec.months[k])setupMonth(rec,k);
+    rec.payments=rec.payments||[];rec.payments=rec.payments.filter(x=>x.monthKey!==k);
+    rec.payments.push({id:uid('p'),amount:+f.amount||0,lessons:rec.months[k].lessons,date:f.date,method:f.method,note:'Monthly plan, '+mLabel(k),monthKey:k});
+    rec.months[k].paid=true;rec.months[k].paidDate=f.date;rec.payMethod=f.method;save(rec);closeSheet();toast('Marked paid')};
+}
+function copySheet(title,text,hint,extra){
+  openSheet(`<h3>${esc(title)}</h3>${hint?`<p class="sub" style="margin-top:-6px">${hint}</p>`:''}${extra||''}<label class="f"><span>Text</span><textarea id="copyText" style="min-height:160px;font-size:14px">${esc(text)}</textarea></label><div class="acts"><button class="btn ghost" data-act="close">Close</button><button class="btn red" data-act="copyNow">Copy</button></div>`);
+}
+function rosterText(k){
+  const rows=Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s)).sort((a,b)=>fullName(a).localeCompare(fullName(b))).map(s=>{
+    const p=planFor(s,k);const dates=p.regular.map(d=>d.getDate()).join(', ');
+    return [fullName(s),s.guardianName||'',s.guardianEmail||s.email||'',s.guardianPhone||s.phone||'',p.charge,k,p.m&&p.m.paid?'TRUE':'FALSE',`${p.lessons} (${mShort(k)} ${dates})`].map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')});
+  return rows.join('\n');
+}
+function remindText(s,k){const p=planFor(s,k);const who=(s.guardianName||s.first||'').split(' ')[0]||'there';const mo=mLabel(k).split(' ')[0];const kid=s.first||fullName(s);
+  const late=new Date().getDate()>=3&&k===mKey(new Date());
+  return late?`Hi ${who}! Friendly reminder that ${kid}'s ${mo} lessons (${money(p.charge)}) were due on the 1st. You can Zelle ${SET().zelleTo}, memo "${kid} ${mo}". If you already sent it, thank you, just ignore this! - Taylor`
+             :`Hi ${who}! Here's ${kid}'s lesson invoice for ${mo}: ${money(p.charge)} for ${p.lessons} lesson${p.lessons===1?'':'s'}, due on the 1st. You can Zelle ${SET().zelleTo}, memo "${kid} ${mo}". Thank you! - Taylor`}
+function materialsCard(s){
+  const inst=String(s.instrument||'').split(/,|\/| and /).map(x=>x.trim()).map(x=>Object.keys(MATERIALS_BY).find(k=>k.toLowerCase()===x.toLowerCase())||x);
+  const list=materialsFor(inst,s.age?String(s.age):'');
+  if(!list.length)return '';
+  const have=s.matHave||{};const tot=list.reduce((a,g)=>a+g.items.length,0),got=list.reduce((a,g)=>a+g.items.filter(i=>have[i]).length,0);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px">Materials</h3><span class="pill ${got===tot?'ok':''}">${got} of ${tot}</span></div>
+  ${s.age?'':'<p class="sub">Add their age (Edit) for the right piano book.</p>'}
+  ${list.map(g=>`<div class="sub" style="margin-top:10px;font-weight:600">${esc(g.group)}</div>${g.items.map(i=>`<label class="check" style="min-height:36px;font-size:15px"><input type="checkbox" data-act="mat" data-sid="${esc(s.id)}" data-item="${esc(i)}" ${have[i]?'checked':''}> <span>${esc(i)}</span></label>`).join('')}`).join('')}
+  <div class="acts"><button class="btn ghost sm" data-act="matCopy" data-sid="${esc(s.id)}">Copy list to send to family</button></div></div>`;
+}
+function ratesForm(){const st=SET();
+  openSheet(`<h3>Rates and policy</h3>
+  <div class="two">${fld('inHr','In person, per hour ($)',st.inHr,'number','min="0" step="1"')}${fld('onHr','Online, per hour ($)',st.onHr,'number','min="0" step="1"')}</div>
+  <div class="two">${fld('perMonth','Lessons per monthly bundle',st.perMonth,'number','min="1" max="5" step="1"')}${fld('cancelHours','Cancel notice for a makeup (hours)',st.cancelHours,'number','min="0" step="1"')}</div>
+  ${fld('zelleTo','Your Zelle phone or email',st.zelleTo)}
+  <p class="sub">Changing rates updates every student on standard pricing. Months you already set up keep the amount they were set up with.</p>
+  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Save</button></div>`);
+  sheetSubmit=()=>{const f=formData();const rec=Object.assign({},S.settings,{id:'settings',kind:'settings',inHr:+f.inHr||80,onHr:+f.onHr||50,perMonth:Math.min(5,Math.max(1,+f.perMonth||4)),cancelHours:+f.cancelHours||0,zelleTo:f.zelleTo||'760-613-4903'});save(rec);
+    Object.values(S.students).forEach(st=>{if(st.rateCustom===''||st.rateCustom==null){const r=JSON.parse(JSON.stringify(st));const np=lessonPrice(r);if(np!==st.rate){r.rate=np;save(r)}}});closeSheet();toast('Rates saved')};
+}
+
+function viewLeads(){
+  if(leadFilter==='demand')return leadsHeader()+demandView();
+  const L=Object.values(S.leads).filter(l=>leadFilter==='all'||(leadFilter==='open'?!['converted','declined'].includes(l.status):l.status===leadFilter)).sort((a,b)=>(b.receivedAt||'').localeCompare(a.receivedAt||''));
+  return leadsHeader()+`<div class="card">${L.length?L.map(l=>`<div class="row" data-act="lead" data-id="${esc(l.id)}" tabindex="0"><div class="grow"><b>${esc(l.studentName||l.contactName||'No name')}</b>${l.studentName&&l.contactName&&l.studentName!==l.contactName?` <span class="sub">(parent ${esc(l.contactName)})</span>`:''}<div class="sub">${esc([l.instruments,l.experience,l.lessonLength,l.format,l.area].filter(Boolean).join(' · '))}</div>${l.gear&&/not yet|need/i.test(l.gear)?'<div class="sub" style="color:var(--amber)">Needs gear before starting</div>':''}<div class="sub">${esc((l.receivedAt||'').slice(0,10))}${l.source?' · from '+esc(l.source):''}</div></div><span class="pill ${l.status==='new'?'red':l.status==='converted'?'ok':''}">${esc(LEADST[l.status]||l.status)}</span></div>`).join(''):'<p class="empty">No sign-ups here yet.</p>'}</div>`;
+}
+function leadsHeader(){return `<div class="sec"><h2>Sign-ups</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="importCsv">Import</button><button class="btn red sm" data-act="newLead">+ Add</button></div></div>
+  <p class="sub" style="margin-top:-4px">People who signed up on your website show up here on their own.</p>
+  <div class="chips">${[['demand','Best days'],['open','Open'],['new','New'],['contacted','Contacted'],['trial','Trial booked'],['converted','Became students'],['all','All']].map(([k,l])=>`<button class="chip" data-act="lf" data-f="${k}" aria-pressed="${leadFilter===k}">${l}</button>`).join('')}</div>`}
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYFULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
+const SLOTS=[['morning','Morning'],['midday','Midday'],['after','After school'],['evening','Evening']];
+function parseAvail(t){const out=new Set();if(!t)return out;
+  String(t).toLowerCase().split(/[;,\n]+/).forEach(tok=>{tok=tok.trim();if(!tok)return;
+    let days=DAYS.filter(d=>new RegExp('\\b'+d.toLowerCase()).test(tok));
+    if(/weekday/.test(tok))days=days.concat(DAYS.slice(0,5));if(/weekend/.test(tok))days=days.concat(['Sat','Sun']);
+    let slots=[];if(/morning/.test(tok))slots.push('morning');if(/midday|noon|lunch/.test(tok))slots.push('midday');if(/after ?school|afternoon/.test(tok))slots.push('after');if(/evening|night/.test(tok))slots.push('evening');
+    if(!slots.length)slots=['any'];
+    days.forEach(d=>slots.forEach(sl=>out.add(d+'|'+sl)))});return out}
+function demandView(){
+  const all=Object.values(S.leads).filter(l=>l.status!=='declined');
+  const L=all.filter(l=>!demandSax||/sax|jazz|improv/i.test(l.instruments||''));
+  const grid={},dayP={};let withAvail=0;
+  L.forEach(l=>{const a=parseAvail(l.availability);if(a.size)withAvail++;const seen=new Set();a.forEach(k=>{const [d,sl]=k.split('|');if(sl!=='any')grid[k]=(grid[k]||0)+1;seen.add(d)});seen.forEach(d=>dayP[d]=(dayP[d]||0)+1)});
+  const max=Math.max(1,...Object.values(grid));
+  const ranked=DAYS.map(d=>[d,dayP[d]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const cell=(d,sl)=>{const n=grid[d+'|'+sl]||0;const pct=Math.round(n/max*85);return `<td style="background:${n?`color-mix(in srgb, var(--red) ${pct+10}%, var(--panel))`:'var(--bg)'};color:${pct>45?'#fff':'var(--ink)'}">${n||''}</td>`};
+  return `<div class="chips"><button class="chip" data-act="dsax" data-v="0" aria-pressed="${!demandSax}">Everyone</button><button class="chip" data-act="dsax" data-v="1" aria-pressed="${demandSax}">Sax &amp; jazz only</button></div>
+  <div class="card"><h3 style="font-size:24px">Best days to open up</h3><p class="sub" style="margin-top:4px">From ${withAvail} sign-up${withAvail===1?'':'s'} that gave their availability (declined ones left out). Use this to pick which Amazon day to drop first.</p>
+  ${ranked.length?`<div class="rank">${ranked.map(([d,n],i)=>`<div class="${i===0?'hot':''}"><b>${i+1}. ${esc(DAYFULL[d])}</b><span class="sub">${n} ${n===1?'person':'people'} free</span><div class="bar"><i style="width:${(n/ranked[0][1]*100).toFixed(0)}%"></i></div></div>`).join('')}</div>`:'<p class="empty">No availability yet. It fills in as sign-ups come in.</p>'}</div>
+  <div class="card"><h3 style="font-size:22px">By day and time</h3><div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>${SLOTS.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${DAYS.map(d=>`<tr><th>${d}</th>${SLOTS.map(x=>cell(d,x[0])).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="sub" style="margin-bottom:0">Morning 9 to 12 · Midday 12 to 3 · After school 3 to 6 · Evening 6 to 9</p></div>`;
+}
+const LEADST={new:'New',contacted:'Contacted',trial:'Trial booked',converted:'Student',declined:'Not now'};
+
+function viewMoney(){
+  const now=new Date();const ms=new Date(now.getFullYear(),now.getMonth(),1),lms=new Date(now.getFullYear(),now.getMonth()-1,1),ys=new Date(now.getFullYear(),0,1);
+  const pays=Object.values(S.students).flatMap(s=>(s.payments||[]).map(p=>({s,p,d:parseLocal(p.date)}))).sort((a,b)=>b.d-a.d);
+  const sum=f=>pays.filter(f).reduce((a,x)=>a+(+x.p.amount||0),0);
+  const m=sum(x=>x.d>=ms),lm=sum(x=>x.d>=lms&&x.d<ms),y=sum(x=>x.d>=ys);
+  const owing=Object.values(S.students).map(s=>({s,c:counts(s)})).filter(x=>x.c.remaining<0);
+  const owedAmt=owing.reduce((a,x)=>a+(-x.c.remaining)*lessonPrice(x.s),0);
+  const prepaid=Object.values(S.students).map(s=>({s,c:counts(s)})).filter(x=>x.c.remaining>0).reduce((a,x)=>a+x.c.remaining,0);
+  const byM={};pays.filter(x=>x.d>=ys).forEach(x=>{const k=x.p.method||'Other';byM[k]=(byM[k]||0)+(+x.p.amount||0)});
+  const maxM=Math.max(1,...Object.values(byM));
+  return `<div class="sec"><h2>Money</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rates">Rates</button><button class="btn ghost sm" data-act="backup">Backup</button></div></div>
+  ${billingCard()}
+  <div class="stats"><div class="stat"><b>${esc(money(m))}</b><span>this month</span></div><div class="stat"><b>${esc(money(lm))}</b><span>last month</span></div><div class="stat"><b>${esc(money(y))}</b><span>this year</span></div><div class="stat ${owedAmt?'hot':''}"><b>${esc(money(owedAmt))}</b><span>owed to you</span></div></div>
+  <div class="grid2"><div>
+  <div class="sec"><h2>Who owes</h2><span class="sub">${prepaid} prepaid lessons outstanding</span></div>
+  <div class="card">${owing.length?owing.map(x=>`<div class="row" data-act="open" data-sid="${esc(x.s.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${-x.c.remaining} unpaid lesson${x.c.remaining<-1?'s':''}</div></div><b>${esc(money((-x.c.remaining)*lessonPrice(x.s)))}</b></div>`).join(''):'<p class="empty">Nobody owes you right now.</p>'}</div>
+  <div class="sec"><h2>By method, ${now.getFullYear()}</h2></div>
+  <div class="card">${Object.keys(byM).length?Object.entries(byM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${esc(money(v))}</b></div><div class="bar"><i style="width:${(v/maxM*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="empty">No payments this year.</p>'}</div>
+  </div><div>
+  <div class="sec"><h2>Payment log</h2></div>
+  <div class="card">${pays.length?pays.slice(0,60).map(x=>`<div class="row" data-act="editPayment" data-sid="${esc(x.s.id)}" data-pid="${esc(x.p.id)}" tabindex="0"><div class="grow"><b>${esc(fullName(x.s))}</b><div class="sub">${esc(x.p.date)} · ${esc(x.p.lessons)} lesson${+x.p.lessons===1?'':'s'}${x.p.method?' · '+esc(x.p.method):''}</div></div><b>${esc(money(x.p.amount))}</b></div>`).join(''):'<p class="empty">Record a payment from a student\'s page.</p>'}</div>
+  </div></div>`;
+}
+
+/* ---------- sheets (forms) ---------- */
+function openSheet(html){$('#sheetBox').innerHTML=html;$('#sheet').classList.add('open');const f=$('#sheetBox').querySelector('input,select,textarea');if(f)setTimeout(()=>f.focus(),50)}
+function closeSheet(){$('#sheet').classList.remove('open');$('#sheetBox').innerHTML=''}
+const fld=(name,label,val='',type='text',extra='')=>`<label class="f"><span>${label}</span><input name="${name}" type="${type}" value="${esc(val)}" ${extra}></label>`;
+const sel=(name,label,opts,val)=>`<label class="f"><span>${label}</span><select name="${name}">${opts.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(l)}</option>`}).join('')}</select></label>`;
+const area=(name,label,val='')=>`<label class="f"><span>${label}</span><textarea name="${name}">${esc(val)}</textarea></label>`;
+function formData(){const o={};$('#sheetBox').querySelectorAll('[name]').forEach(i=>{o[i.name]=i.type==='checkbox'?i.checked:i.value.trim()});return o}
+let sheetSubmit=null;
+
+function studentForm(s,fromLead){
+  s=s||{};const isNew=!s.id;
+  const mode0=s.mode||(/online/i.test(s.location||'')&&!/either/i.test(s.location||'')?'online':'in-person');
+  openSheet(`<h3>${isNew?'New student':'Edit student'}</h3>
+  <div class="two">${fld('first','First name',s.first,'text','required')}${fld('last','Last name',s.last)}</div>
+  <div class="two">${fld('instrument','Instrument / focus',s.instrument,'text','list="instList"')}${sel('level','Level',['','Beginner','Intermediate','Advanced'],s.level||'')}</div>
+  <datalist id="instList"><option>Saxophone</option><option>Jazz improvisation</option><option>Music production</option><option>Composition</option><option>Piano</option><option>Flute</option><option>Clarinet</option></datalist>
+  <div class="two">${fld('phone','Phone',s.phone,'tel')}${fld('email','Email',s.email,'email')}</div>
+  <div class="two">${fld('age','Age (optional)',s.age)}${sel('status','Status',['active','paused','former'],s.status||'active')}</div>
+  <h3 style="font-size:20px;margin-top:14px">Parent / guardian</h3>
+  <div class="two">${fld('guardianName','Name',s.guardianName)}${fld('guardianRel','Relationship',s.guardianRel)}</div>
+  <div class="two">${fld('guardianPhone','Phone',s.guardianPhone,'tel')}${fld('guardianEmail','Email',s.guardianEmail,'email')}</div>
+  <h3 style="font-size:20px;margin-top:14px">Lessons and billing</h3>
+  <div class="two">${sel('mode','Where',[['in-person','In person (I drive)'],['online','Online']],mode0)}${sel('lengthMin','Length',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],s.lengthMin||30)}</div>
+  <div class="two">${sel('regDay','Weekly day',[['','Not set']].concat(WD),s.regDay??'')}${fld('regTime','Time',s.regTime||'','time')}</div>
+  <div class="two">${sel('billing','Billing',[['monthly','Monthly plan (1st of month)'],['per-lesson','Pay per lesson']],s.billing||'monthly')}${fld('rateCustom','Custom price per lesson (blank = standard)',s.rateCustom??'','number','min="0" step="0.01" inputmode="decimal"')}</div>
+  <p class="sub" id="priceLine" style="margin:4px 0 8px"></p>
+  ${fld('address','Address',s.address)}
+  <div class="two">${fld('started','Start date',s.started||localDate(),'date')}${fld('source','How they found you',s.source)}</div>
+  <div class="acts">${!isNew?`<button class="btn ghost" data-act="delStudent" data-sid="${esc(s.id)}">Delete</button>`:''}<button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Save</button></div>`);
+  const upd=()=>{const d=formData();const pr=d.rateCustom!==''?+d.rateCustom:autoPrice(d.mode,d.lengthMin);
+    $('#priceLine').innerHTML=`<b>${esc(money(pr))}</b> per lesson`+(d.billing==='monthly'?` · <b>${esc(money(pr*SET().perMonth))}</b> per month for ${SET().perMonth} lessons`:'')+(d.rateCustom===''?` <span class="pill">${d.mode==='online'?'$'+SET().onHr:'$'+SET().inHr}/hr standard</span>`:' <span class="pill warn">custom</span>')};
+  $('#sheetBox').querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',upd);el.addEventListener('change',upd)});upd();
+  sheetSubmit=()=>{const d=formData();if(!d.first){toast('First name is required');return}
+    const rec=Object.assign({},s,d,{kind:'student',lengthMin:+d.lengthMin,regDay:d.regDay===''?'':+d.regDay,rateCustom:d.rateCustom===''?'':+d.rateCustom});
+    rec.rate=lessonPrice(rec);rec.location=rec.mode==='online'?'Online':(rec.address?'Their home':'In person');
+    rec.regular=hasSlot(rec)?wdName(rec.regDay)+' '+fmtTime(parseLocal('2000-01-01T'+rec.regTime)):'';
+    if(isNew){rec.id=uid('s');rec.lessons=[];rec.payments=[];rec.notes=[];rec.files=[];rec.months={};rec.createdAt=new Date().toISOString();
+      if(fromLead){const t=[['Goals',fromLead.goals],['Gear',fromLead.gear],['Availability',fromLead.availability],['Other',fromLead.message]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');if(t)rec.notes.push({id:uid('n'),date:localDate(),text:'From sign-up\n'+t})}}
+    save(rec);
+    if(fromLead){save(Object.assign({},fromLead,{status:'converted',studentId:rec.id}))}
+    closeSheet();detailId=rec.id;tab='students';render();window.scrollTo(0,0);toast(isNew?'Student added':'Saved')};
+}
+
+function lessonForm(sid,makeup){
+  const studs=Object.values(S.students).filter(s=>s.status!=='former').sort((a,b)=>fullName(a).localeCompare(fullName(b)));
+  if(!studs.length){toast('Add a student first');return}
+  const s=S.students[sid]||studs[0];
+  const d=new Date();d.setDate(d.getDate()+1);
+  openSheet(`<h3>${makeup?'Book makeup':'Book lesson'}</h3>
+  ${sel('sid','Student',studs.map(x=>[x.id,fullName(x)]),s.id)}
+  <div class="two">${fld('date','Date',localDate(d),'date','required')}${fld('time','Time','16:00','time','required')}</div>
+  <div class="two">${sel('min','Length',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],s.lengthMin||30)}${sel('repeat','Repeat weekly',[[1,'Just this once'],[4,'4 weeks'],[8,'8 weeks'],[12,'12 weeks']],1)}</div>
+  <label class="check"><input type="checkbox" name="makeup" ${makeup?'checked':''}> This is a makeup lesson</label>
+  <label class="check"><input type="checkbox" name="trial"> Free trial lesson (not charged)</label>
+  ${fld('note','Note (optional)','')}
+  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Book</button></div>`);
+  sheetSubmit=()=>{const f=formData();const st=S.students[f.sid];if(!st||!f.date||!f.time){toast('Pick a date and time');return}
+    const rec=JSON.parse(JSON.stringify(st));rec.lessons=rec.lessons||[];
+    const start=parseLocal(f.date+'T'+f.time);
+    for(let i=0;i<+f.repeat;i++){const dd=new Date(start);dd.setDate(start.getDate()+7*i);rec.lessons.push({id:uid('l'),at:toLocalStr(dd),min:+f.min,status:'scheduled',makeup:!!f.makeup&&i===0,trial:!!f.trial&&i===0,note:f.note})}
+    save(rec);closeSheet();toast(+f.repeat>1?f.repeat+' lessons booked':'Lesson booked')};
+}
+
+function lessonActions(sid,lid){
+  const s=S.students[sid];if(!s)return;const l=(s.lessons||[]).find(x=>x.id===lid);if(!l)return;const d=parseLocal(l.at);
+  const online=/online|zoom|facetime|video/i.test(s.location||'');const q=encodeURIComponent(s.address||'');
+  const ph=(s.guardianPhone||s.phone||'').replace(/[^0-9+]/g,'');
+  const where=online?`<p><span class="pill">Online lesson</span></p>`:s.address?`<div class="card" style="margin:0 0 12px;padding:12px 14px"><div class="sub">Address</div><div style="font-weight:600;font-size:17px">${esc(s.address)}</div><div class="acts" style="margin-top:10px"><a class="btn red sm" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Google Maps</a><a class="btn ghost sm" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Maps</a></div></div>`:`<p class="sub">No address saved for ${esc(s.first||'this student')}. <button class="back" style="min-height:0;display:inline" data-act="editStudent" data-sid="${esc(s.id)}">Add one</button></p>`;
+  openSheet(`<h3>${esc(fullName(s))}</h3><p class="sub" style="margin-top:-6px">${esc(fmtDay(d))} at ${esc(fmtTime(d))} · ${esc(l.min)} min · ${esc(s.instrument||'')}${l.makeup?' · makeup':''} · <b>${esc(STATUS[l.status])}</b></p>
+  ${where}${ph?`<p class="sub" style="margin-top:0">${s.guardianPhone?'Parent':'Student'}: <a href="sms:${esc(ph)}">text</a> · <a href="tel:${esc(ph)}">call</a> · ${esc(s.guardianPhone||s.phone)}</p>`:''}
+  <div class="list-acts">
+   <button class="btn red" data-act="ls" data-v="done">✓ Lesson taken</button>
+   <button class="btn ghost" data-act="ls" data-v="cxl_teacher">I cancelled (makeup owed)</button>
+   <button class="btn ghost" data-act="ls" data-v="cxl_student_credit">Student cancelled, give a makeup</button>
+   <button class="btn ghost" data-act="ls" data-v="cxl_student">Student cancelled late (lesson counts)</button>
+   <button class="btn ghost" data-act="ls" data-v="noshow">No-show (lesson counts)</button>
+   ${l.fifth&&l.status==='brk'?'<button class="btn" data-act="ls" data-v="usemk">Use this 5th week as a makeup</button>':''}
+   ${l.fifth&&l.status==='scheduled'?'<button class="btn ghost" data-act="ls" data-v="brk">Make this 5th week a break</button>':''}
+   ${l.status!=='scheduled'&&l.status!=='brk'?'<button class="btn ghost" data-act="ls" data-v="scheduled">Undo, back to scheduled</button>':''}
+  </div>
+  <div class="two" style="margin-top:12px">${fld('date','Move to date',l.at.slice(0,10),'date')}${fld('time','Time',l.at.slice(11,16),'time')}</div>
+  ${fld('note','Lesson note',l.note||'')}
+  <div class="acts"><button class="btn ghost" data-act="delLesson">Delete</button><button class="btn ghost" data-act="open" data-sid="${esc(s.id)}">Student page</button><button class="btn" data-act="submit">Save changes</button></div>`);
+  const commit=(patch)=>{const rec=JSON.parse(JSON.stringify(S.students[sid]));const t=rec.lessons.find(x=>x.id===lid);if(!t)return;Object.assign(t,patch);save(rec);closeSheet()};
+  lessonActions.commit=commit;lessonActions.ids=[sid,lid];
+  sheetSubmit=()=>{const f=formData();commit({at:f.date+'T'+f.time,note:f.note});toast('Lesson updated')};
+}
+
+function paymentForm(sid,pid){
+  const s=S.students[sid];if(!s)return;const p=(s.payments||[]).find(x=>x.id===pid)||{};
+  openSheet(`<h3>${p.id?'Edit payment':'Record payment'}</h3><p class="sub" style="margin-top:-6px">${esc(fullName(s))}${s.rate?' · '+esc(money(s.rate))+' per lesson':''}</p>
+  <div class="two">${fld('amount','Amount ($)',p.amount??'', 'number','min="0" step="0.01" inputmode="decimal" id="payAmt"')}${fld('lessons','Lessons it covers',p.lessons??'', 'number','min="0" step="1" inputmode="numeric" id="payLes"')}</div>
+  <div class="two">${fld('date','Date',p.date||localDate(),'date')}${sel('method','Method',['Zelle','Venmo','Cash App','Cash','Check','Card','PayPal','Other'],p.method||'Zelle')}</div>
+  ${fld('note','Note',p.note||'')}
+  <div class="acts">${p.id?'<button class="btn ghost" data-act="delPayment">Delete</button>':''}<button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Save</button></div>`);
+  const a=$('#payAmt'),le=$('#payLes');
+  a.addEventListener('input',()=>{if(s.rate&&!le.dataset.touched)le.value=Math.floor((+a.value||0)/s.rate)||''});
+  le.addEventListener('input',()=>le.dataset.touched=1);
+  paymentForm.ids=[sid,pid];
+  sheetSubmit=()=>{const f=formData();if(!f.amount&&!f.lessons){toast('Enter an amount or lessons');return}
+    const rec=JSON.parse(JSON.stringify(s));rec.payments=rec.payments||[];
+    const body={id:p.id||uid('p'),amount:+f.amount||0,lessons:+f.lessons||0,date:f.date,method:f.method,note:f.note};
+    const i=rec.payments.findIndex(x=>x.id===body.id);if(i>=0)rec.payments[i]=body;else rec.payments.push(body);
+    save(rec);closeSheet();toast('Payment saved')};
+}
+
+function noteForm(sid){openSheet(`<h3>New note</h3>${fld('date','Date',localDate(),'date')}${area('text','Note','')}<div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Save</button></div>`);
+  sheetSubmit=()=>{const f=formData();if(!f.text)return;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.notes=rec.notes||[];rec.notes.push({id:uid('n'),date:f.date,text:f.text});save(rec);closeSheet()}}
+
+const LEAD_FIELDS=[['contactName','Your name (parent if a child is learning)'],['studentName','Student name'],['studentAge','Student age'],['instruments','Instrument(s)'],['experience','Current level'],['lessonLength','Lesson length'],['format','Lesson format'],['gear','Has instrument / gear'],['goals','Goals'],['availability','Availability'],['phone','Phone'],['email','Email'],['contactPref','Best way to reach'],['area','City / area'],['message','Anything else'],['source','Source']];
+function leadForm(l){l=l||{};const isNew=!l.id;
+  openSheet(`<h3>${isNew?'Add sign-up':esc(l.studentName||l.contactName||'Sign-up')}</h3>
+  ${!isNew?`<p class="sub" style="margin-top:-6px">Received ${esc((l.receivedAt||'').replace('T',' ').slice(0,16))}</p>`:''}
+  ${!isNew&&(l.phone||l.email)?`<p>${l.phone?`<a href="tel:${esc(l.phone.replace(/[^0-9+]/g,''))}">${esc(l.phone)}</a> · <a href="sms:${esc(l.phone.replace(/[^0-9+]/g,''))}">text</a>`:''}${l.phone&&l.email?' · ':''}${l.email?`<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`:''}</p>`:''}
+  ${sel('status','Status',Object.entries(LEADST),l.status||'new')}
+  ${LEAD_FIELDS.map(([k,lab])=>k==='message'||k==='goals'||k==='availability'?area(k,lab,l[k]):fld(k,lab,l[k])).join('')}
+  ${area('followNote','Your follow-up notes',l.followNote)}
+  <div class="acts">${!isNew?`<button class="btn ghost" data-act="delLead">Delete</button>`:''}${!isNew&&l.status!=='converted'?`<button class="btn" data-act="convert">Make student</button>`:''}<button class="btn red" data-act="submit">Save</button></div>`);
+  leadForm.cur=l;
+  sheetSubmit=()=>{const f=formData();const rec=Object.assign({},l,f,{kind:'lead'});if(isNew){rec.id=uid('lead');rec.receivedAt=toLocalStr(new Date());rec.source=rec.source||'manual'}save(rec);closeSheet();toast('Saved')};
+}
+function convertLead(l){
+  const parts=(l.studentName||l.contactName||'').trim().split(/\s+/);
+  const self=!l.studentName||l.studentName===l.contactName;
+  studentForm({first:parts[0]||'',last:parts.slice(1).join(' '),instrument:(l.instruments||'').split(',')[0].trim(),level:/begin|never|none/i.test(l.experience||'')?'Beginner':/inter|some|year/i.test(l.experience||'')?'Intermediate':'',
+    phone:self?l.phone:'',email:self?l.email:'',guardianName:self?'':l.contactName,guardianPhone:self?'':l.phone,guardianEmail:self?'':l.email,age:l.studentAge,mode:/online/i.test(l.format||'')&&!/either/i.test(l.format||'')?'online':'in-person',lengthMin:parseInt(l.lessonLength)||30,billing:'monthly',source:l.source?'Flyer sign-up ('+l.source+')':'Flyer sign-up',address:l.area},l);
+}
+
+/* ---------- CSV import ---------- */
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','||c==='\t'){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+const MAP=[['id',/^id$|submission ?id/],['receivedAt',/timestamp|submitted|^date/],['studentAge',/\bage\b/],['studentName',/student.*name|who.*learn.*name|child/],['contactName',/your name|parent|full name|^name$|first name/],['gear',/has instrument|gear|equipment|\bdaw\b|ready/],['lessonLength',/length|how long|minute/],['goals',/goal/],['instruments',/instrument|interest|what.*learn/],['experience',/experience|level|played/],['format',/format|in.?home|online|where/],['availability',/avail|day|time/],['contactPref',/best way|prefer|contact method/],['phone',/phone|cell|mobile/],['email',/e-?mail/],['area',/city|area|neighbo|zip|address/],['message',/message|anything|note|question/],['source',/source|heard|find/]];
+function importCSV(text){
+  const rows=parseCSV(text);if(rows.length<2){toast('No rows found. Copy the header row too.');return}
+  const head=rows[0].map(h=>h.trim().toLowerCase());const col={};
+  head.forEach((h,i)=>{for(const [k,re] of MAP){if(col[k]===undefined&&re.test(h)){col[k]=i;break}}});
+  const existing=new Set(Object.values(S.leads).map(l=>l.extId||l.id));
+  const sig=new Set(Object.values(S.leads).map(l=>((l.email||'')+'|'+(l.phone||'')+'|'+(l.receivedAt||'').slice(0,10)).toLowerCase()));
+  let added=0,skipped=0;
+  for(const r of rows.slice(1)){const g=k=>col[k]!==undefined?(r[col[k]]||'').trim():'';
+    const rec={kind:'lead',status:'new'};LEAD_FIELDS.forEach(([k])=>rec[k]=g(k));
+    rec.receivedAt=g('receivedAt')||toLocalStr(new Date());const ext=g('id');
+    const s=((rec.email||'')+'|'+(rec.phone||'')+'|'+rec.receivedAt.slice(0,10)).toLowerCase();
+    if((ext&&existing.has(ext))||sig.has(s)||(!rec.contactName&&!rec.studentName&&!rec.phone&&!rec.email)){skipped++;continue}
+    rec.id=uid('lead');rec.extId=ext||'';existing.add(ext);sig.add(s);save(rec);added++}
+  closeSheet();leadFilter='new';go('leads');toast(`${added} new sign-up${added===1?'':'s'} imported${skipped?', '+skipped+' skipped':''}`);
+}
+function importSheet(){openSheet(`<h3>Import sign-ups</h3>
+ <p class="sub">Only needed for old sign-ups, like your old Google Form sheet: select all, copy, and paste here, or choose a .csv file. New sign-ups from your website appear automatically.</p>
+ ${area('csv','Paste rows (include the header row)','')}
+ <label class="f"><span>Or pick a CSV file</span><input type="file" id="csvFile" accept=".csv,.tsv,text/csv,text/plain"></label>
+ <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn red" data-act="submit">Import</button></div>`);
+ $('#csvFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(importCSV)});
+ sheetSubmit=()=>{const t=formData().csv;if(t)importCSV(t)}}
+
+function backupSheet(){
+  const json=JSON.stringify({exported:new Date().toISOString(),students:S.students,leads:S.leads,settings:S.settings});
+  const rows=[['Date','Student','Amount','Lessons','Method','Note']];Object.values(S.students).forEach(s=>(s.payments||[]).forEach(p=>rows.push([p.date,fullName(s),p.amount,p.lessons,p.method,p.note])));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  openSheet(`<h3>Backup and export</h3>
+  <p class="sub">Copy the backup and keep it in a note or file. Paste one back in to restore. Payments CSV pastes straight into a spreadsheet for taxes.</p>
+  <div class="list-acts"><button class="btn" data-act="copy" data-k="json">Copy full backup</button><button class="btn ghost" data-act="copy" data-k="csv">Copy payments as CSV</button></div>
+  ${area('restore','Restore from a backup (paste it here)','')}
+  <div class="acts"><button class="btn ghost" data-act="logout">Log out</button><button class="btn ghost" data-act="close">Close</button><button class="btn red" data-act="submit">Restore</button></div>`);
+  backupSheet.data={json,csv};
+  sheetSubmit=()=>{const t=formData().restore;if(!t)return;try{const o=JSON.parse(t);let n=0;for(const r of Object.values(o.students||{}).concat(Object.values(o.leads||{}),o.settings&&o.settings.id?[o.settings]:[])){if(r&&r.id&&(r.kind==='student'||r.kind==='lead'||r.kind==='settings')){save(r);n++}}closeSheet();toast(n+' records restored')}catch(e){toast('That does not look like a backup')}};
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act],[data-tab]');if(!b)return;
+  if(b.dataset.tab){go(b.dataset.tab);return}
+  const a=b.dataset.act,sid=b.dataset.sid;
+  if(a==='tab')go(b.dataset.t);
+  else if(a==='open'){closeSheet();detailId=sid;render();window.scrollTo(0,0)}
+  else if(a==='back'){detailId=null;render()}
+  else if(a==='newStudent')studentForm();
+  else if(a==='editStudent')studentForm(S.students[sid]);
+  else if(a==='newLesson')lessonForm(sid||detailId,b.dataset.mk);
+  else if(a==='lesson')lessonActions(sid,b.dataset.lid);
+  else if(a==='ls'){const v=b.dataset.v;const p=v==='cxl_student_credit'?{status:'cxl_student',credit:true}:v==='usemk'?{status:'scheduled',makeup:true,credit:false}:v==='brk'?{status:'brk',makeup:false,credit:false}:{status:v,credit:v==='cxl_teacher'};lessonActions.commit(p);toast(v==='usemk'?'5th week is now a makeup':STATUS[p.status])}
+  else if(a==='delLesson'){if(b.dataset.sure){const [s2,l2]=lessonActions.ids;const rec=JSON.parse(JSON.stringify(S.students[s2]));rec.lessons=rec.lessons.filter(x=>x.id!==l2);save(rec);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
+  else if(a==='newPayment')paymentForm(sid);
+  else if(a==='editPayment')paymentForm(sid,b.dataset.pid);
+  else if(a==='delPayment'){if(b.dataset.sure){const [s2,p2]=paymentForm.ids;const rec=JSON.parse(JSON.stringify(S.students[s2]));rec.payments=rec.payments.filter(x=>x.id!==p2);save(rec);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
+  else if(a==='newNote')noteForm(sid);
+  else if(a==='delNote'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.notes=rec.notes.filter(x=>x.id!==b.dataset.nid);save(rec)}
+  else if(a==='delFile'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}const rec=JSON.parse(JSON.stringify(S.students[sid]));const f=rec.files.find(x=>x.id===b.dataset.fid);rec.files=rec.files.filter(x=>x.id!==b.dataset.fid);save(rec);if(f&&f.assetId&&assets){try{await assets.delete(f.assetId)}catch(err){}}}
+  else if(a==='delStudent'){if(b.dataset.sure){removeRec(S.students[sid]);closeSheet();detailId=null;render()}else{b.dataset.sure=1;b.textContent='Tap again: deletes everything'}}
+  else if(a==='sf'){stuFilter=b.dataset.f;render()}
+  else if(a==='lf'){leadFilter=b.dataset.f;render()}
+  else if(a==='setupMonth'){const rec=JSON.parse(JSON.stringify(S.students[sid]));if(setupMonth(rec,b.dataset.k)){save(rec);toast(mLabel(b.dataset.k)+' booked')}else toast('Set a weekly day and time first')}
+  else if(a==='setupAll'){const k=b.dataset.k;let n=0;Object.values(S.students).filter(s=>s.status==='active'&&isMonthly(s)&&hasSlot(s)&&!(s.months||{})[k]).forEach(s=>{const rec=JSON.parse(JSON.stringify(s));if(setupMonth(rec,k)){save(rec);n++}});toast(n+' student'+(n===1?'':'s')+' booked for '+mLabel(k))}
+  else if(a==='payMonth')payMonthForm(sid,b.dataset.k);
+  else if(a==='unpay'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Undo paid?';return}const k=b.dataset.k;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.payments=(rec.payments||[]).filter(x=>x.monthKey!==k);if(rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}save(rec);toast('Marked unpaid')}
+  else if(a==='rates')ratesForm();
+  else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();showLogin()}
+  else if(a==='roster_unused'){const t=rosterText(b.dataset.k);copySheet('Billing sheet: '+mLabel(b.dataset.k),t,'Copy this, open your Google Sheet, tap the first empty cell under <b>Student</b> on the Billing tab, and paste. Invoices go out on the 1st automatically.')}
+  else if(a==='remind'){const st=S.students[sid];const k=b.dataset.k;const t=remindText(st,k);const ph=(st.guardianPhone||st.phone||'').replace(/[^0-9+]/g,'');const em=st.guardianEmail||st.email||'';
+    const subj=`${mLabel(k).split(' ')[0]} lessons for ${st.first||fullName(st)}`;
+    copySheet('Send bill',t,'Tap Text or Email to send this from your phone. You can edit it first in the box below.',`<div class="acts" style="margin:0 0 8px">${ph?`<a class="btn red sm" id="smsLink" href="sms:${esc(ph)}?&body=${encodeURIComponent(t)}">Text ${esc(st.guardianPhone||st.phone)}</a>`:''}${em?`<a class="btn sm" id="mailLink" href="mailto:${esc(em)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(t)}">Email</a>`:''}${!ph&&!em?'<span class="sub">No phone or email saved for this family.</span>':''}</div>`);
+    const ta=$('#copyText');ta.addEventListener('input',()=>{const sl=$('#smsLink'),ml=$('#mailLink');if(sl)sl.href=`sms:${ph}?&body=${encodeURIComponent(ta.value)}`;if(ml)ml.href=`mailto:${em}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(ta.value)}`})}
+  else if(a==='copyNow'){const t=$('#copyText');try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch(err){t.focus();t.select();toast('Select all and copy')}}
+  else if(a==='mat'){const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.matHave=rec.matHave||{};if(b.checked)rec.matHave[b.dataset.item]=true;else delete rec.matHave[b.dataset.item];save(rec);return}
+  else if(a==='matCopy'){const st=S.students[sid];const inst=String(st.instrument||'').split(/,|\/| and /).map(x=>x.trim()).map(x=>Object.keys(MATERIALS_BY).find(k=>k.toLowerCase()===x.toLowerCase())||x);const list=materialsFor(inst,st.age?String(st.age):'');
+    copySheet('Materials list',`Hi! Here's what ${st.first||'your student'} will need for lessons:\n\n`+list.map(g=>g.group+':\n'+g.items.map(i=>'- '+i).join('\n')).join('\n\n')+'\n\nRenting is totally fine. Let me know if you have questions! - Taylor','Paste into a text or email.')}
+  else if(a==='sm'){schedMode=b.dataset.m;try{localStorage.setItem('tab_sched_mode',schedMode)}catch(err){}render()}
+  else if(a==='dsax'){demandSax=b.dataset.v==='1';render()}
+  else if(a==='wk'){const d=+b.dataset.d;schedWeek=d===0?0:schedWeek+d;render()}
+  else if(a==='newLead')leadForm();
+  else if(a==='lead')leadForm(S.leads[b.dataset.id]);
+  else if(a==='convert'){const l=leadForm.cur;closeSheet();convertLead(l)}
+  else if(a==='delLead'){if(b.dataset.sure){removeRec(leadForm.cur);closeSheet()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
+  else if(a==='importCsv')importSheet();
+  else if(a==='backup')backupSheet();
+  else if(a==='copy'){try{await navigator.clipboard.writeText(backupSheet.data[b.dataset.k]);toast('Copied')}catch(err){const t=$('#sheetBox textarea');t.value=backupSheet.data[b.dataset.k];t.select();toast('Select all and copy from the box')}}
+  else if(a==='close')closeSheet();
+  else if(a==='submit'&&sheetSubmit)sheetSubmit();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('row'))e.target.click()});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('input',e=>{if(e.target.id==='stuSearch'){stuQuery=e.target.value;const pos=e.target.selectionStart;render();const s=$('#stuSearch');s.focus();s.setSelectionRange(pos,pos)}});
+document.addEventListener('change',async e=>{if(e.target.id!=='fileUp')return;const file=e.target.files[0];const sid=e.target.dataset.sid;if(!file||!assets)return;
+  if(file.size>1.5*1024*1024){toast('Files can be up to 1.5 MB. Try a smaller PDF or photo.');return}
+  toast('Uploading '+file.name+'…');
+  try{const r=await assets.upload(file);const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.files=rec.files||[];rec.files.push({id:uid('f'),assetId:r.id,url:r.url||('/api/files/'+r.id),name:file.name,date:localDate()});save(rec);toast('Uploaded')}
+  catch(err){toast(err.message||'Upload failed')}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==tab){tab=h;detailId=null;render()}});
+
+/* ---------- boot ---------- */
+try{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h}catch(e){}
+try{const m=localStorage.getItem('tab_sched_mode');if(m)schedMode=m}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');Object.values(o.students||{}).forEach(applyRec);Object.values(o.leads||{}).forEach(applyRec);if(o.settings)applyRec(o.settings)}catch(e){}
+loadPending();render();setSync('Connecting…');
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const err=$('#loginErr');err.textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
+    if(!r.ok){let m='Wrong password';try{m=(await r.json()).error||m}catch(x){}err.textContent=m;return}
+    $('#pw').value='';$('#login').hidden=true;await pull();flush()}catch(x){err.textContent='Could not reach the server. Check your connection.'}});
+pull().then(ok=>{if(ok)flush()});
+setInterval(()=>{if(document.visibilityState==='visible'&&$('#login').hidden){pull();flush()}},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#login').hidden){pull();flush()}});
+window.addEventListener('online',()=>{pull();flush()});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

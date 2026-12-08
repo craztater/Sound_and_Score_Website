@@ -8,3 +8,10 @@
 
 /reels.html
   Cache-Control: no-store
+
+/lessons.html
+  Cache-Control: no-store
+
+/studio/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

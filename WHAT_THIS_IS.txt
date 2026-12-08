@@ -1,0 +1,15 @@
+TAB Sound & Score website update
+
+Copy EVERYTHING in this folder into your Sound_and_Score_Website folder.
+If Finder asks, choose Replace (for files) and Merge (for folders).
+
+New:
+  lessons.html                 the lessons + sign-up page
+  studio/                      your Studio Manager app (tabsoundandscore.com/studio)
+  functions/api/[[path]].js    the small server code that saves sign-ups and your app data
+
+Updated:
+  index.html, reels.html       "Lessons" link in the menu + tablet menu fix
+  sitemap.xml, robots.txt, _headers
+
+Then follow the steps in the chat to connect the database and set your password in Cloudflare.

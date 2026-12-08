@@ -8,4 +8,8 @@
     <loc>https://tabsoundandscore.com/reels.html</loc>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://tabsoundandscore.com/lessons.html</loc>
+    <priority>0.8</priority>
+  </url>
 </urlset>
