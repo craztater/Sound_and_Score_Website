@@ -1,0 +1,15 @@
+{
+  // CHANGE THIS to your Worker's exact name (shown at the top of its page in Cloudflare → Workers & Pages)
+  "name": "tabsoundandscore",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // The database is created automatically the first time this deploys.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tab-studio-db" }
+  ]
+}

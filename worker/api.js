@@ -1,8 +1,8 @@
 /**
- * TAB Sound & Score lesson studio API (Cloudflare Pages Function).
+ * TAB Sound & Score lesson studio API (runs inside your Cloudflare Worker).
  *
  * Needs two things set once in the Cloudflare dashboard (see the walkthrough):
- *   - a D1 database bound as  DB
+ *   - a D1 database bound as  DB   (created automatically on deploy from wrangler.jsonc)
  *   - a secret named          STUDIO_PASSWORD
  *
  * Routes

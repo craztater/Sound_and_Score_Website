@@ -1,0 +1,12 @@
+# Files that should NOT be published as part of the public website
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+worker
+functions
+node_modules
+.wrangler
+.DS_Store
+._*
+WHAT_THIS_IS.txt
