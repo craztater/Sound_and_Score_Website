@@ -135,7 +135,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .check{display:flex;gap:10px;align-items:center;min-height:44px}
 .check input{width:22px;height:22px}
 </style>
-<div class="login" id="login" hidden>
+<div class="login" id="login">
   <form id="loginForm" class="login-box">
     <img src="logo.png" alt="TAB Sound &amp; Score" style="width:180px;height:auto;display:block;margin:0 auto 18px">
     <label class="f"><span>Studio password</span><input type="password" id="pw" autocomplete="current-password" required></label>
@@ -278,7 +278,8 @@ function removeRec(rec){delete S.students[rec.id];delete S.leads[rec.id];render(
 async function pull(){try{const d=await api('records');S.students={};S.leads={};S.settings={};(d.records||[]).forEach(applyRec);
     for(const [id,p] of Object.entries(pending)){if(p.op==='put')applyRec(p.rec);else{delete S.students[id];delete S.leads[id]}}
     saveLocal();setSync(Object.keys(pending).length?'Waiting to sync…':'Synced');if(!document.querySelector('#sheet.open'))render();return true}
-  catch(e){if(!e.auth)setSync('Offline · saved copy');return false}}
+  catch(e){if(!e.auth){setSync('Offline · saved copy');lastErr=e.message||'error'}return false}}
+let lastErr='';
 const assets={upload:async file=>{const fd=new FormData();fd.append('file',file);return api('files',{method:'POST',body:fd})},delete:id=>api('files/'+encodeURIComponent(id),{method:'DELETE'})};
 function showLogin(){const l=$('#login');if(l.hidden){l.hidden=false;setTimeout(()=>$('#pw').focus(),50)}}
 function setSync(t){$('#syncState').textContent=t}
@@ -854,7 +855,7 @@ document.addEventListener('click',async e=>{
   else if(a==='payMonth')payMonthForm(sid,b.dataset.k);
   else if(a==='unpay'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Undo paid?';return}const k=b.dataset.k;const rec=JSON.parse(JSON.stringify(S.students[sid]));rec.payments=(rec.payments||[]).filter(x=>x.monthKey!==k);if(rec.months&&rec.months[k]){rec.months[k].paid=false;delete rec.months[k].paidDate}save(rec);toast('Marked unpaid')}
   else if(a==='rates')ratesForm();
-  else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();showLogin()}
+  else if(a==='logout'){try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}catch(err){}closeSheet();try{localStorage.removeItem(LS)}catch(err){}S.students={};S.leads={};render();showLogin()}
   else if(a==='roster_unused'){const t=rosterText(b.dataset.k);copySheet('Billing sheet: '+mLabel(b.dataset.k),t,'Copy this, open your Google Sheet, tap the first empty cell under <b>Student</b> on the Billing tab, and paste. Invoices go out on the 1st automatically.')}
   else if(a==='remind'){const st=S.students[sid];const k=b.dataset.k;const t=remindText(st,k);const ph=(st.guardianPhone||st.phone||'').replace(/[^0-9+]/g,'');const em=st.guardianEmail||st.email||'';
     const subj=`${mLabel(k).split(' ')[0]} lessons for ${st.first||fullName(st)}`;
@@ -896,7 +897,12 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const err
   try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
     if(!r.ok){let m='Wrong password';try{m=(await r.json()).error||m}catch(x){}err.textContent=m;return}
     $('#pw').value='';$('#login').hidden=true;await pull();flush()}catch(x){err.textContent='Could not reach the server. Check your connection.'}});
-pull().then(ok=>{if(ok)flush()});
+pull().then(ok=>{
+  if(ok){$('#login').hidden=true;flush();return}
+  const hasLocal=Object.keys(S.students).length||Object.keys(S.leads).length;
+  if(!navigator.onLine&&hasLocal){$('#login').hidden=true;return}
+  if(lastErr&&!$('#login').hidden)$('#loginErr').textContent='Server problem: '+lastErr;
+  setTimeout(()=>$('#pw').focus(),50)});
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#login').hidden){pull();flush()}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#login').hidden){pull();flush()}});
 window.addEventListener('online',()=>{pull();flush()});
